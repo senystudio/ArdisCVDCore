@@ -31,6 +31,7 @@ namespace ArdisCVDCore
         };
 
         private readonly Stopwatch _stopwatch = new Stopwatch();
+        private ToolTip _iconTips;
 
         private bool _manualRunActive;
         private DateTime _manualRunStart;
@@ -70,6 +71,7 @@ namespace ArdisCVDCore
             BindMenuIcons();
             SetLoggingMenu(Logger.Enabled);
             AddRecipeEditorMenu();
+            SetupIconButtons();
             MoveLinkAndLoggingToSystemSettings();
             AddThemeMenu();
             BuildToolbar();
@@ -783,11 +785,12 @@ namespace ArdisCVDCore
             }
         }
 
-        private static void ShowPump(Button button, bool operable, bool running)
+        private void ShowPump(Button button, bool operable, bool running)
         {
             button.Enabled = operable;
             button.Text = running ? "PUMP ON" : "PUMP OFF";
             button.BackColor = running ? Res.OnGreen : Color.LightSalmon;
+            FitButtonText(button);
         }
 
         private void ForeVacPump_Click(object sender, EventArgs e)
@@ -837,6 +840,7 @@ namespace ArdisCVDCore
                 TurboVacPump.Text = "NOT CONNECTED";
                 TurboVacPump.BackColor = Color.LightGray;
             }
+            FitButtonText(TurboVacPump);
 
             TurboSpeedValue.Text = live
                 ? state.SpeedHz.ToString(CultureInfo.InvariantCulture)
@@ -1369,7 +1373,13 @@ namespace ArdisCVDCore
 
             AutoMode_groupBox.Enabled = !_manualRunActive;
             ManualRun.Enabled = !_autoActive;
-            RecipeOpen.Enabled = !_autoActive;
+            AutomaticRun.Enabled = !_manualRunActive;
+            AutomaticPause.Enabled = _autoActive;
+            RecipeOpen.Enabled = !_autoActive && !_manualRunActive;
+            if (_openRecipeMenu != null)
+                _openRecipeMenu.Enabled = RecipeOpen.Enabled;
+            StepPrevious.Enabled = _autoActive;
+            StepNext.Enabled = _autoActive;
         }
 
         private static string DescribeRunningEquipment()
@@ -1425,13 +1435,47 @@ namespace ArdisCVDCore
             if (_stopwatch.IsRunning)
             {
                 _stopwatch.Stop();
-                SWStartStop.Text = "Start";
+                ShowStopwatchIcon(false);
             }
             else
             {
                 _stopwatch.Start();
-                SWStartStop.Text = "Stop";
+                ShowStopwatchIcon(true);
             }
+        }
+
+        private void SetupIconButtons()
+        {
+            _iconTips = new ToolTip(components);
+
+            ShowRecipeRunIcon(false);
+            SetIcon(AutomaticPause, Res.PauseGlyph, 18, "Pause / resume recipe", "⌷⌷");
+            SetIcon(RecipeOpen, '\uE838', 18, "Open recipe", "Open");
+
+            ShowStopwatchIcon(false);
+            SetIcon(SWErase, '\uE74D', 16, "Erase stopwatch", "Erase");
+        }
+
+        private void ShowRecipeRunIcon(bool running)
+        {
+            if (running)
+                SetIcon(AutomaticRun, Res.StopGlyph, 18, "Stop recipe", "Stop");
+            else
+                SetIcon(AutomaticRun, Res.PlayGlyph, 18, "Run recipe", "Run");
+        }
+
+        private void ShowStopwatchIcon(bool running)
+        {
+            if (running)
+                SetIcon(SWStartStop, Res.StopGlyph, 16, "Stop stopwatch", "Stop");
+            else
+                SetIcon(SWStartStop, Res.PlayGlyph, 16, "Start stopwatch", "Start");
+        }
+
+        private void SetIcon(Button button, char glyph, int size, string tip, string fallback)
+        {
+            button.Text = Theme.Glyph(button, glyph, size) ? "" : fallback;
+            _iconTips.SetToolTip(button, tip);
         }
 
         private void SWErase_Click(object sender, EventArgs e)

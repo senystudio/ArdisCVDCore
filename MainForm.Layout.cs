@@ -1,6 +1,7 @@
 using ArdisCVDCore.modules_hw;
 using ArdisCVDCore.trends;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
@@ -23,6 +24,10 @@ namespace ArdisCVDCore
         private const int SplitterWidth = 6;
         private const float MinSchemeFactor = 0.3f;
         private const int DWMWA_CLOAK = 13;
+        private const int FitTextPaddingX = 8;
+        private const int FitTextPaddingY = 2;
+        private const float FitTextStep = 0.25f;
+        private const float FitTextMinSize = 5f;
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -49,6 +54,8 @@ namespace ArdisCVDCore
         private ToolStripMenuItem _fullScreenMenu;
         private ToolStripMenuItem _minimizeMenu;
         private ToolStripMenuItem _closeMenu;
+        private readonly Dictionary<Button, Font> _fitTextFont = new Dictionary<Button, Font>();
+        private readonly Dictionary<string, Font> _fitFontCache = new Dictionary<string, Font>();
 
         private void BuildWorkspace()
         {
@@ -112,6 +119,7 @@ namespace ArdisCVDCore
 
             _scaler = new SchemeScaler(_canvas, design);
             _scaler.SetCenterColumn(Gas_groupBox.Right, Microwave_groupBox.Left);
+            RegisterFitText(TurboVacPump, ForeVacPump, Water_Btn);
 
             Theme.Apply(this);
             Theme.Changed += (s, e) =>
@@ -304,8 +312,62 @@ namespace ArdisCVDCore
             float scaleX = Math.Max(MinSchemeFactor, (float)area.Width / design.Width);
             float scaleY = Math.Max(MinSchemeFactor, (float)area.Height / design.Height);
             _scaler.Apply(scaleX, scaleY);
+            FitButtonTexts();
 
             _canvas.Bounds = area;
+        }
+
+        private void RegisterFitText(params Button[] buttons)
+        {
+            foreach (Button button in buttons)
+                _fitTextFont[button] = button.Font;
+        }
+
+        private void FitButtonTexts()
+        {
+            foreach (Button button in _fitTextFont.Keys)
+                FitButtonText(button);
+        }
+
+        private void FitButtonText(Button button)
+        {
+            Font design;
+            if (_scaler == null || !_fitTextFont.TryGetValue(button, out design))
+                return;
+
+            Font font = _scaler.ScaledFont(design);
+            Size room = new Size(button.ClientSize.Width - FitTextPaddingX, button.ClientSize.Height - FitTextPaddingY);
+            float size = font.Size;
+            while (size > FitTextMinSize && !TextFits(button.Text, font, room))
+            {
+                size -= FitTextStep;
+                font = FitFont(font, size);
+            }
+
+            if (!button.Font.Equals(font))
+                button.Font = font;
+        }
+
+        private static bool TextFits(string text, Font font, Size room)
+        {
+            Size need = TextRenderer.MeasureText(text, font, Size.Empty,
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            return need.Width <= room.Width && need.Height <= room.Height;
+        }
+
+        private Font FitFont(Font like, float size)
+        {
+            string key = like.FontFamily.Name + "|" + (int)like.Style + "|" + (int)like.Unit + "|"
+                + like.GdiCharSet.ToString(CultureInfo.InvariantCulture) + "|"
+                + size.ToString("0.00", CultureInfo.InvariantCulture);
+
+            Font font;
+            if (!_fitFontCache.TryGetValue(key, out font))
+            {
+                font = new Font(like.FontFamily, size, like.Style, like.Unit, like.GdiCharSet);
+                _fitFontCache[key] = font;
+            }
+            return font;
         }
 
         private Rectangle TrendDropZone()

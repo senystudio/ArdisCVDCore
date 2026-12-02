@@ -190,7 +190,8 @@ namespace ArdisCVDCore.trends
             MaximumYAxis = chart.ChartAreas["ChartArea1"].AxisY.Maximum;
 
             GraphScaler graphScaler = new GraphScaler(this);
-            graphScaler.StartPosition = FormStartPosition.CenterParent;
+            graphScaler.StartPosition = FormStartPosition.Manual;
+            graphScaler.Location = CenterOverChart(graphScaler.Size);
             if (graphScaler.ShowDialog() != DialogResult.OK)
                 return;
 
@@ -208,6 +209,18 @@ namespace ArdisCVDCore.trends
                 if (PointsViewIndex == 0 || _tickCount >= requested)
                     numberOfPointsInArea = requested;
             }
+        }
+
+        private Point CenterOverChart(Size size)
+        {
+            Rectangle over = chart.RectangleToScreen(chart.ClientRectangle);
+            Rectangle screen = Screen.FromRectangle(over).WorkingArea;
+
+            int x = over.Left + (over.Width - size.Width) / 2;
+            int y = over.Top + (over.Height - size.Height) / 2;
+            x = Math.Max(screen.Left, Math.Min(screen.Right - size.Width, x));
+            y = Math.Max(screen.Top, Math.Min(screen.Bottom - size.Height, y));
+            return new Point(x, y);
         }
 
         private void Chart_MouseWheel(object sender, MouseEventArgs e)

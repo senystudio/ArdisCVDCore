@@ -78,6 +78,7 @@
   <ItemGroup>
     <Compile Include="ChamberPid.cs" />
     <Compile Include="CustomNumericUpDown.cs" />
+    <Compile Include="TimeSpinner.cs" />
     <Compile Include="Res.cs" />
     <Compile Include="SystemStatus.cs" />
     <Compile Include="data\IniWriter.cs" />

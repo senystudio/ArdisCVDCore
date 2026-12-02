@@ -23,6 +23,7 @@ namespace ArdisCVDCore
         bool bIsModified;
         bool bIsFileName;
         bool bIsCopyStepValues;
+        bool bLoadingDuration;
 
         public static string RecipeFolder
         {
@@ -39,6 +40,8 @@ namespace ArdisCVDCore
             MaximizeBox = false;
             StartPosition = FormStartPosition.Manual;
             Step = new StepItemData();
+            Seconds_Spinner.CarryTo = Minutes_Spinner;
+            Minutes_Spinner.CarryTo = HourTextBox;
             AdaptToMachine();
             Theme.Apply(this);
         }
@@ -121,14 +124,6 @@ namespace ArdisCVDCore
                 : value < (double)decimal.MinValue ? decimal.MinValue
                 : (decimal)value;
             SetValue(n, d);
-        }
-
-        private static int ComboNumber(ComboBox combo, int max)
-        {
-            int value;
-            if (!int.TryParse(combo.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
-                value = Math.Max(0, combo.SelectedIndex);
-            return Math.Max(0, Math.Min(max, value));
         }
 
         private static void SetIndex(ComboBox combo, int index)
@@ -490,9 +485,17 @@ namespace ArdisCVDCore
         void UpdateSettings(int CurrentStep)
         {
             Comments.Text = StepArray[0].StepComments;
-            SetValue(HourTextBox, (decimal)(int)Step.StepDuration.TotalHours);
-            SetIndex(Minutes_ComboBox, Step.StepDuration.Minutes);
-            SetIndex(Seconds_ComboBox, Step.StepDuration.Seconds);
+            bLoadingDuration = true;
+            try
+            {
+                SetValue(HourTextBox, (decimal)(int)Step.StepDuration.TotalHours);
+                SetValue(Minutes_Spinner, (decimal)Step.StepDuration.Minutes);
+                SetValue(Seconds_Spinner, (decimal)Step.StepDuration.Seconds);
+            }
+            finally
+            {
+                bLoadingDuration = false;
+            }
 
             SetValue(H2_Init, Step.H2.InitialValue);
             SetValue(H2_End, Step.H2.EndValue);
@@ -684,10 +687,7 @@ namespace ArdisCVDCore
 
             bIsModified = true;
             StepArray[0].StepComments = Comments.Text;
-            Step.StepDuration = new TimeSpan(
-                (int)HourTextBox.Value,
-                ComboNumber(Minutes_ComboBox, 59),
-                ComboNumber(Seconds_ComboBox, 59));
+            Step.StepDuration = SpinnerDuration();
 
             Step.H2.InitialValue = Convert.ToDouble(H2_Init.Value);
             Step.H2.EndValue = Convert.ToDouble(H2_End.Value);
@@ -879,6 +879,25 @@ namespace ArdisCVDCore
                 TotalTimeSpan += StepArray[index].StepDuration;
             RecipeSpan = TotalTimeSpan;
             TotalRecipeSpan.Text = TotalTimeSpan.ToString();
+        }
+
+        private TimeSpan SpinnerDuration()
+        {
+            return new TimeSpan((int)HourTextBox.Value, (int)Minutes_Spinner.Value, (int)Seconds_Spinner.Value);
+        }
+
+        private void StepDuration_ValueChanged(object sender, EventArgs e)
+        {
+            if (bLoadingDuration || StepArray == null || StepArray.Count == 0 || Step == null)
+                return;
+
+            TimeSpan duration = SpinnerDuration();
+            if (Step.StepDuration == duration)
+                return;
+
+            Step.StepDuration = duration;
+            bIsModified = true;
+            CalculateTotalTimeSpan();
         }
 
         private void LeaveTimeCombo(object sender, EventArgs e)

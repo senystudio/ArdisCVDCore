@@ -66,3 +66,5 @@ Beware: PowerShell flattens nested arrays, so a table of replacements built as `
 See [[ardis-cvdcore-open-work]].
 
 **Смоук-тест форм, 11.11.2026.** Меню MainForm (MenuStrip) через UI Automation не видно — это один Pane `menuStrip1` без детей; `%f{UP}{UP}{ENTER}` попадает в Exit. Надёжнее всего форму проверять так: интерактивная задача `powershell -STA`, `Assembly.LoadFrom('C:\ArdisRun\ArdisCVDCore.exe')`, `Activator.CreateInstance`, `Show()`, приватные обработчики вызывать рефлексией и крутить `Application.DoEvents()` пока делается `prlctl capture`. Общая папка `ClaudeScratch` может принадлежать другой сессии — не перенаправлять её, а заводить свою (`ClaudeScratch67` и т.п.).
+
+**02.12.2026:** `obj`, созданный сборкой в VM, с Mac не удаляется (`rm: Permission denied`), но повторная сборка поверх него проходит — удалять `obj` нужно только при ошибке `Access to the path is denied` от MSBuild.

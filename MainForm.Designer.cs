@@ -138,7 +138,8 @@
             this.AutoMode_groupBox = new System.Windows.Forms.GroupBox();
             this.AutomaticPause = new System.Windows.Forms.Button();
             this.RecipeOpen = new System.Windows.Forms.Button();
-            this.ContinueManualMode = new System.Windows.Forms.CheckBox();
+            this.StepPrevious = new System.Windows.Forms.Button();
+            this.StepNext = new System.Windows.Forms.Button();
             this.groupBox12 = new System.Windows.Forms.GroupBox();
             this.TimeStepDuration = new System.Windows.Forms.Label();
             this.groupBox11 = new System.Windows.Forms.GroupBox();
@@ -1644,10 +1645,10 @@
             // 
             // SWErase
             // 
-            this.SWErase.Location = new System.Drawing.Point(91, 30);
+            this.SWErase.Location = new System.Drawing.Point(106, 30);
             this.SWErase.Margin = new System.Windows.Forms.Padding(2);
             this.SWErase.Name = "SWErase";
-            this.SWErase.Size = new System.Drawing.Size(40, 20);
+            this.SWErase.Size = new System.Drawing.Size(26, 18);
             this.SWErase.TabIndex = 26;
             this.SWErase.Text = "Erase";
             this.SWErase.UseVisualStyleBackColor = true;
@@ -1655,10 +1656,10 @@
             // 
             // SWStartStop
             // 
-            this.SWStartStop.Location = new System.Drawing.Point(91, 11);
+            this.SWStartStop.Location = new System.Drawing.Point(106, 11);
             this.SWStartStop.Margin = new System.Windows.Forms.Padding(2);
             this.SWStartStop.Name = "SWStartStop";
-            this.SWStartStop.Size = new System.Drawing.Size(40, 20);
+            this.SWStartStop.Size = new System.Drawing.Size(26, 18);
             this.SWStartStop.TabIndex = 25;
             this.SWStartStop.Text = "Start";
             this.SWStartStop.UseVisualStyleBackColor = true;
@@ -1692,7 +1693,8 @@
             this.AutoMode_groupBox.BackColor = System.Drawing.SystemColors.GradientActiveCaption;
             this.AutoMode_groupBox.Controls.Add(this.AutomaticPause);
             this.AutoMode_groupBox.Controls.Add(this.RecipeOpen);
-            this.AutoMode_groupBox.Controls.Add(this.ContinueManualMode);
+            this.AutoMode_groupBox.Controls.Add(this.StepPrevious);
+            this.AutoMode_groupBox.Controls.Add(this.StepNext);
             this.AutoMode_groupBox.Controls.Add(this.groupBox12);
             this.AutoMode_groupBox.Controls.Add(this.groupBox11);
             this.AutoMode_groupBox.Controls.Add(this.groupBox10);
@@ -1714,10 +1716,10 @@
             // AutomaticPause
             // 
             this.AutomaticPause.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.AutomaticPause.Location = new System.Drawing.Point(281, 20);
+            this.AutomaticPause.Location = new System.Drawing.Point(315, 20);
             this.AutomaticPause.Margin = new System.Windows.Forms.Padding(2);
             this.AutomaticPause.Name = "AutomaticPause";
-            this.AutomaticPause.Size = new System.Drawing.Size(34, 28);
+            this.AutomaticPause.Size = new System.Drawing.Size(28, 28);
             this.AutomaticPause.TabIndex = 31;
             this.AutomaticPause.Text = "⌷⌷";
             this.AutomaticPause.UseVisualStyleBackColor = true;
@@ -1726,27 +1728,38 @@
             // RecipeOpen
             // 
             this.RecipeOpen.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.RecipeOpen.Location = new System.Drawing.Point(321, 20);
+            this.RecipeOpen.Location = new System.Drawing.Point(347, 20);
             this.RecipeOpen.Margin = new System.Windows.Forms.Padding(2);
             this.RecipeOpen.Name = "RecipeOpen";
-            this.RecipeOpen.Size = new System.Drawing.Size(54, 28);
+            this.RecipeOpen.Size = new System.Drawing.Size(28, 28);
             this.RecipeOpen.TabIndex = 30;
             this.RecipeOpen.Text = "Open";
             this.RecipeOpen.UseVisualStyleBackColor = true;
             this.RecipeOpen.Click += new System.EventHandler(this.RecipeOpen_Click);
             // 
-            // ContinueManualMode
+            // StepPrevious
             // 
-            this.ContinueManualMode.Checked = true;
-            this.ContinueManualMode.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.ContinueManualMode.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.ContinueManualMode.Location = new System.Drawing.Point(174, 144);
-            this.ContinueManualMode.Margin = new System.Windows.Forms.Padding(2);
-            this.ContinueManualMode.Name = "ContinueManualMode";
-            this.ContinueManualMode.Size = new System.Drawing.Size(188, 34);
-            this.ContinueManualMode.TabIndex = 29;
-            this.ContinueManualMode.Text = "Continue Manual  Mode";
-            this.ContinueManualMode.UseVisualStyleBackColor = true;
+            this.StepPrevious.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.StepPrevious.Location = new System.Drawing.Point(172, 145);
+            this.StepPrevious.Margin = new System.Windows.Forms.Padding(2);
+            this.StepPrevious.Name = "StepPrevious";
+            this.StepPrevious.Size = new System.Drawing.Size(98, 30);
+            this.StepPrevious.TabIndex = 29;
+            this.StepPrevious.Text = "◀ Prev Step";
+            this.StepPrevious.UseVisualStyleBackColor = true;
+            this.StepPrevious.Click += new System.EventHandler(this.StepPrevious_Click);
+            // 
+            // StepNext
+            // 
+            this.StepNext.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.StepNext.Location = new System.Drawing.Point(274, 145);
+            this.StepNext.Margin = new System.Windows.Forms.Padding(2);
+            this.StepNext.Name = "StepNext";
+            this.StepNext.Size = new System.Drawing.Size(98, 30);
+            this.StepNext.TabIndex = 32;
+            this.StepNext.Text = "Next Step ▶";
+            this.StepNext.UseVisualStyleBackColor = true;
+            this.StepNext.Click += new System.EventHandler(this.StepNext_Click);
             // 
             // groupBox12
             // 
@@ -1839,7 +1852,7 @@
             this.groupBox8.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.groupBox8.Location = new System.Drawing.Point(6, 14);
             this.groupBox8.Name = "groupBox8";
-            this.groupBox8.Size = new System.Drawing.Size(208, 34);
+            this.groupBox8.Size = new System.Drawing.Size(272, 34);
             this.groupBox8.TabIndex = 1;
             this.groupBox8.TabStop = false;
             this.groupBox8.Text = "Recipe Name";
@@ -1863,7 +1876,7 @@
             this.groupBox5.Size = new System.Drawing.Size(128, 36);
             this.groupBox5.TabIndex = 6;
             this.groupBox5.TabStop = false;
-            this.groupBox5.Text = "Time to End of Step ";
+            this.groupBox5.Text = "Step Remaining";
             // 
             // TimeEndStepValue
             // 
@@ -1884,7 +1897,7 @@
             this.groupBox6.Size = new System.Drawing.Size(132, 36);
             this.groupBox6.TabIndex = 8;
             this.groupBox6.TabStop = false;
-            this.groupBox6.Text = "Time to End of Recipe";
+            this.groupBox6.Text = "Recipe Remaining";
             // 
             // TimeEndRecipeValue
             // 
@@ -1905,7 +1918,7 @@
             this.groupBox7.Size = new System.Drawing.Size(110, 36);
             this.groupBox7.TabIndex = 7;
             this.groupBox7.TabStop = false;
-            this.groupBox7.Text = "Auto Mode Start Time";
+            this.groupBox7.Text = "Started At";
             // 
             // AutoStartTimeValue
             // 
@@ -1920,10 +1933,10 @@
             // AutomaticRun
             // 
             this.AutomaticRun.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.AutomaticRun.Location = new System.Drawing.Point(222, 20);
+            this.AutomaticRun.Location = new System.Drawing.Point(283, 20);
             this.AutomaticRun.Margin = new System.Windows.Forms.Padding(2);
             this.AutomaticRun.Name = "AutomaticRun";
-            this.AutomaticRun.Size = new System.Drawing.Size(53, 28);
+            this.AutomaticRun.Size = new System.Drawing.Size(28, 28);
             this.AutomaticRun.TabIndex = 28;
             this.AutomaticRun.Text = "Run";
             this.AutomaticRun.UseVisualStyleBackColor = true;
@@ -2085,20 +2098,21 @@
             // WaterPressureTextBox
             // 
             this.WaterPressureTextBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.WaterPressureTextBox.Location = new System.Drawing.Point(138, 160);
+            this.WaterPressureTextBox.Location = new System.Drawing.Point(154, 160);
             this.WaterPressureTextBox.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.WaterPressureTextBox.Name = "WaterPressureTextBox";
             this.WaterPressureTextBox.ReadOnly = true;
-            this.WaterPressureTextBox.Size = new System.Drawing.Size(31, 21);
+            this.WaterPressureTextBox.Size = new System.Drawing.Size(45, 21);
             this.WaterPressureTextBox.TabIndex = 32;
             this.WaterPressureTextBox.TabStop = false;
             this.WaterPressureTextBox.Text = "0.0";
+            this.WaterPressureTextBox.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // label69
             // 
             this.label69.AutoSize = true;
             this.label69.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label69.Location = new System.Drawing.Point(7, 163);
+            this.label69.Location = new System.Drawing.Point(8, 163);
             this.label69.Name = "label69";
             this.label69.Size = new System.Drawing.Size(118, 15);
             this.label69.TabIndex = 31;
@@ -2107,21 +2121,22 @@
             // RodFlow
             // 
             this.RodFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.RodFlow.Location = new System.Drawing.Point(138, 55);
+            this.RodFlow.Location = new System.Drawing.Point(154, 55);
             this.RodFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.RodFlow.Name = "RodFlow";
             this.RodFlow.Visible = false;
             this.RodFlow.ReadOnly = true;
-            this.RodFlow.Size = new System.Drawing.Size(31, 21);
+            this.RodFlow.Size = new System.Drawing.Size(45, 21);
             this.RodFlow.TabIndex = 27;
             this.RodFlow.TabStop = false;
             this.RodFlow.Text = "0";
+            this.RodFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // label64
             // 
             this.label64.AutoSize = true;
             this.label64.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label64.Location = new System.Drawing.Point(6, 57);
+            this.label64.Location = new System.Drawing.Point(8, 57);
             this.label64.Name = "label64";
             this.label64.Visible = false;
             this.label64.Size = new System.Drawing.Size(68, 15);
@@ -2131,125 +2146,133 @@
             // RodTemp
             // 
             this.RodTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.RodTemp.Location = new System.Drawing.Point(107, 55);
+            this.RodTemp.Location = new System.Drawing.Point(109, 55);
             this.RodTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.RodTemp.Name = "RodTemp";
             this.RodTemp.Visible = false;
             this.RodTemp.ReadOnly = true;
-            this.RodTemp.Size = new System.Drawing.Size(31, 21);
+            this.RodTemp.Size = new System.Drawing.Size(45, 21);
             this.RodTemp.TabIndex = 25;
             this.RodTemp.TabStop = false;
             this.RodTemp.Text = "20";
+            this.RodTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // ExternalFlow
             // 
             this.ExternalFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.ExternalFlow.Location = new System.Drawing.Point(138, 139);
+            this.ExternalFlow.Location = new System.Drawing.Point(154, 139);
             this.ExternalFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.ExternalFlow.Name = "ExternalFlow";
             this.ExternalFlow.ReadOnly = true;
-            this.ExternalFlow.Size = new System.Drawing.Size(31, 21);
+            this.ExternalFlow.Size = new System.Drawing.Size(45, 21);
             this.ExternalFlow.TabIndex = 19;
             this.ExternalFlow.TabStop = false;
             this.ExternalFlow.Text = "0";
+            this.ExternalFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // InternalFlow
             // 
             this.InternalFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.InternalFlow.Location = new System.Drawing.Point(138, 122);
+            this.InternalFlow.Location = new System.Drawing.Point(154, 122);
             this.InternalFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.InternalFlow.Name = "InternalFlow";
             this.InternalFlow.ReadOnly = true;
-            this.InternalFlow.Size = new System.Drawing.Size(31, 21);
+            this.InternalFlow.Size = new System.Drawing.Size(45, 21);
             this.InternalFlow.TabIndex = 18;
             this.InternalFlow.TabStop = false;
             this.InternalFlow.Text = "0";
+            this.InternalFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // TunerFlow
             // 
             this.TunerFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.TunerFlow.Location = new System.Drawing.Point(138, 105);
+            this.TunerFlow.Location = new System.Drawing.Point(154, 105);
             this.TunerFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.TunerFlow.Name = "TunerFlow";
             this.TunerFlow.ReadOnly = true;
-            this.TunerFlow.Size = new System.Drawing.Size(31, 21);
+            this.TunerFlow.Size = new System.Drawing.Size(45, 21);
             this.TunerFlow.TabIndex = 34;
             this.TunerFlow.TabStop = false;
             this.TunerFlow.Text = "0";
+            this.TunerFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // MWPowerFlow
             // 
             this.MWPowerFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.MWPowerFlow.Location = new System.Drawing.Point(138, 88);
+            this.MWPowerFlow.Location = new System.Drawing.Point(154, 88);
             this.MWPowerFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.MWPowerFlow.Name = "MWPowerFlow";
             this.MWPowerFlow.ReadOnly = true;
-            this.MWPowerFlow.Size = new System.Drawing.Size(31, 21);
+            this.MWPowerFlow.Size = new System.Drawing.Size(45, 21);
             this.MWPowerFlow.TabIndex = 17;
             this.MWPowerFlow.TabStop = false;
             this.MWPowerFlow.Text = "0";
+            this.MWPowerFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // MWHeadFlow
             // 
             this.MWHeadFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.MWHeadFlow.Location = new System.Drawing.Point(138, 71);
+            this.MWHeadFlow.Location = new System.Drawing.Point(154, 71);
             this.MWHeadFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.MWHeadFlow.Name = "MWHeadFlow";
             this.MWHeadFlow.ReadOnly = true;
-            this.MWHeadFlow.Size = new System.Drawing.Size(31, 21);
+            this.MWHeadFlow.Size = new System.Drawing.Size(45, 21);
             this.MWHeadFlow.TabIndex = 16;
             this.MWHeadFlow.TabStop = false;
             this.MWHeadFlow.Text = "0";
+            this.MWHeadFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // ChamberFlow
             // 
             this.ChamberFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.ChamberFlow.Location = new System.Drawing.Point(138, 54);
+            this.ChamberFlow.Location = new System.Drawing.Point(154, 54);
             this.ChamberFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.ChamberFlow.Name = "ChamberFlow";
             this.ChamberFlow.ReadOnly = true;
-            this.ChamberFlow.Size = new System.Drawing.Size(31, 21);
+            this.ChamberFlow.Size = new System.Drawing.Size(45, 21);
             this.ChamberFlow.TabIndex = 15;
             this.ChamberFlow.TabStop = false;
             this.ChamberFlow.Text = "0";
+            this.ChamberFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // StageFlow
             // 
             this.StageFlow.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.StageFlow.Location = new System.Drawing.Point(138, 37);
+            this.StageFlow.Location = new System.Drawing.Point(154, 37);
             this.StageFlow.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.StageFlow.Name = "StageFlow";
             this.StageFlow.ReadOnly = true;
-            this.StageFlow.Size = new System.Drawing.Size(31, 21);
+            this.StageFlow.Size = new System.Drawing.Size(45, 21);
             this.StageFlow.TabIndex = 14;
             this.StageFlow.TabStop = false;
             this.StageFlow.Text = "0";
+            this.StageFlow.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // label26
             // 
-            this.label26.AutoSize = true;
             this.label26.Font = new System.Drawing.Font("Microsoft Sans Serif", 6.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label26.Location = new System.Drawing.Point(135, 10);
+            this.label26.Location = new System.Drawing.Point(152, 10);
             this.label26.Name = "label26";
-            this.label26.Size = new System.Drawing.Size(48, 24);
+            this.label26.Size = new System.Drawing.Size(49, 24);
             this.label26.TabIndex = 13;
-            this.label26.Text = "Flow Rate\r\n   (l/min)";
+            this.label26.Text = "Flow Rate\r\n(l/min)";
+            this.label26.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // label25
             // 
-            this.label25.AutoSize = true;
             this.label25.Font = new System.Drawing.Font("Microsoft Sans Serif", 6.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label25.Location = new System.Drawing.Point(106, 11);
+            this.label25.Location = new System.Drawing.Point(109, 10);
             this.label25.Name = "label25";
-            this.label25.Size = new System.Drawing.Size(28, 24);
+            this.label25.Size = new System.Drawing.Size(45, 24);
             this.label25.TabIndex = 0;
-            this.label25.Text = "Temp\r\n   °C";
+            this.label25.Text = "Temp\r\n°C";
+            this.label25.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // label13
             // 
             this.label13.AutoSize = true;
             this.label13.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label13.Location = new System.Drawing.Point(6, 123);
+            this.label13.Location = new System.Drawing.Point(8, 123);
             this.label13.Name = "label13";
             this.label13.Size = new System.Drawing.Size(48, 15);
             this.label13.TabIndex = 10;
@@ -2259,7 +2282,7 @@
             // 
             this.label72.AutoSize = true;
             this.label72.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label72.Location = new System.Drawing.Point(6, 106);
+            this.label72.Location = new System.Drawing.Point(8, 106);
             this.label72.Name = "label72";
             this.label72.Size = new System.Drawing.Size(38, 15);
             this.label72.TabIndex = 35;
@@ -2269,7 +2292,7 @@
             // 
             this.label11.AutoSize = true;
             this.label11.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label11.Location = new System.Drawing.Point(6, 91);
+            this.label11.Location = new System.Drawing.Point(8, 91);
             this.label11.Name = "label11";
             this.label11.Size = new System.Drawing.Size(67, 15);
             this.label11.TabIndex = 8;
@@ -2279,7 +2302,7 @@
             // 
             this.label8.AutoSize = true;
             this.label8.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label8.Location = new System.Drawing.Point(6, 74);
+            this.label8.Location = new System.Drawing.Point(8, 74);
             this.label8.Name = "label8";
             this.label8.Size = new System.Drawing.Size(62, 15);
             this.label8.TabIndex = 6;
@@ -2289,7 +2312,7 @@
             // 
             this.label7.AutoSize = true;
             this.label7.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label7.Location = new System.Drawing.Point(6, 56);
+            this.label7.Location = new System.Drawing.Point(8, 56);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(58, 15);
             this.label7.TabIndex = 4;
@@ -2298,20 +2321,21 @@
             // ExternalTemp
             // 
             this.ExternalTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.ExternalTemp.Location = new System.Drawing.Point(107, 139);
+            this.ExternalTemp.Location = new System.Drawing.Point(109, 139);
             this.ExternalTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.ExternalTemp.Name = "ExternalTemp";
             this.ExternalTemp.ReadOnly = true;
-            this.ExternalTemp.Size = new System.Drawing.Size(31, 21);
+            this.ExternalTemp.Size = new System.Drawing.Size(45, 21);
             this.ExternalTemp.TabIndex = 11;
             this.ExternalTemp.TabStop = false;
             this.ExternalTemp.Text = "20";
+            this.ExternalTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // label31
             // 
             this.label31.AutoSize = true;
             this.label31.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label31.Location = new System.Drawing.Point(6, 40);
+            this.label31.Location = new System.Drawing.Point(8, 40);
             this.label31.Name = "label31";
             this.label31.Size = new System.Drawing.Size(39, 15);
             this.label31.TabIndex = 2;
@@ -2320,44 +2344,47 @@
             // InternalTemp
             // 
             this.InternalTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.InternalTemp.Location = new System.Drawing.Point(107, 122);
+            this.InternalTemp.Location = new System.Drawing.Point(109, 122);
             this.InternalTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.InternalTemp.Name = "InternalTemp";
             this.InternalTemp.ReadOnly = true;
-            this.InternalTemp.Size = new System.Drawing.Size(31, 21);
+            this.InternalTemp.Size = new System.Drawing.Size(45, 21);
             this.InternalTemp.TabIndex = 9;
             this.InternalTemp.TabStop = false;
             this.InternalTemp.Text = "20";
+            this.InternalTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // TunerTemp
             // 
             this.TunerTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.TunerTemp.Location = new System.Drawing.Point(107, 105);
+            this.TunerTemp.Location = new System.Drawing.Point(109, 105);
             this.TunerTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.TunerTemp.Name = "TunerTemp";
             this.TunerTemp.ReadOnly = true;
-            this.TunerTemp.Size = new System.Drawing.Size(31, 21);
+            this.TunerTemp.Size = new System.Drawing.Size(45, 21);
             this.TunerTemp.TabIndex = 33;
             this.TunerTemp.TabStop = false;
             this.TunerTemp.Text = "20";
+            this.TunerTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // MWPowerTemp
             // 
             this.MWPowerTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.MWPowerTemp.Location = new System.Drawing.Point(107, 88);
+            this.MWPowerTemp.Location = new System.Drawing.Point(109, 88);
             this.MWPowerTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.MWPowerTemp.Name = "MWPowerTemp";
             this.MWPowerTemp.ReadOnly = true;
-            this.MWPowerTemp.Size = new System.Drawing.Size(31, 21);
+            this.MWPowerTemp.Size = new System.Drawing.Size(45, 21);
             this.MWPowerTemp.TabIndex = 7;
             this.MWPowerTemp.TabStop = false;
             this.MWPowerTemp.Text = "20";
+            this.MWPowerTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // label29
             // 
             this.label29.AutoSize = true;
             this.label29.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label29.Location = new System.Drawing.Point(6, 140);
+            this.label29.Location = new System.Drawing.Point(8, 140);
             this.label29.Name = "label29";
             this.label29.Size = new System.Drawing.Size(52, 15);
             this.label29.TabIndex = 12;
@@ -2366,38 +2393,41 @@
             // MWHeadTemp
             // 
             this.MWHeadTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.MWHeadTemp.Location = new System.Drawing.Point(107, 71);
+            this.MWHeadTemp.Location = new System.Drawing.Point(109, 71);
             this.MWHeadTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.MWHeadTemp.Name = "MWHeadTemp";
             this.MWHeadTemp.ReadOnly = true;
-            this.MWHeadTemp.Size = new System.Drawing.Size(31, 21);
+            this.MWHeadTemp.Size = new System.Drawing.Size(45, 21);
             this.MWHeadTemp.TabIndex = 5;
             this.MWHeadTemp.TabStop = false;
             this.MWHeadTemp.Text = "20";
+            this.MWHeadTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // ChamberTemp
             // 
             this.ChamberTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.ChamberTemp.Location = new System.Drawing.Point(107, 54);
+            this.ChamberTemp.Location = new System.Drawing.Point(109, 54);
             this.ChamberTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.ChamberTemp.Name = "ChamberTemp";
             this.ChamberTemp.ReadOnly = true;
-            this.ChamberTemp.Size = new System.Drawing.Size(31, 21);
+            this.ChamberTemp.Size = new System.Drawing.Size(45, 21);
             this.ChamberTemp.TabIndex = 3;
             this.ChamberTemp.TabStop = false;
             this.ChamberTemp.Text = "20";
+            this.ChamberTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // StageTemp
             // 
             this.StageTemp.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.StageTemp.Location = new System.Drawing.Point(107, 37);
+            this.StageTemp.Location = new System.Drawing.Point(109, 37);
             this.StageTemp.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.StageTemp.Name = "StageTemp";
             this.StageTemp.ReadOnly = true;
-            this.StageTemp.Size = new System.Drawing.Size(31, 21);
+            this.StageTemp.Size = new System.Drawing.Size(45, 21);
             this.StageTemp.TabIndex = 1;
             this.StageTemp.TabStop = false;
             this.StageTemp.Text = "20";
+            this.StageTemp.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // button5
             // 
@@ -2650,7 +2680,7 @@
             this.O2_groupBox.Controls.Add(this.O2_Set);
             this.O2_groupBox.Location = new System.Drawing.Point(106, 233);
             this.O2_groupBox.Name = "O2_groupBox";
-            this.O2_groupBox.Size = new System.Drawing.Size(195, 68);
+            this.O2_groupBox.Size = new System.Drawing.Size(195, 50);
             this.O2_groupBox.TabIndex = 4;
             this.O2_groupBox.TabStop = false;
             this.O2_groupBox.Text = "O2 Flow Rate, sccm";
@@ -2664,7 +2694,7 @@
             0,
             0,
             65536});
-            this.O2_Set.Location = new System.Drawing.Point(70, 15);
+            this.O2_Set.Location = new System.Drawing.Point(72, 15);
             this.O2_Set.Maximum = new decimal(new int[] {
             50,
             0,
@@ -2680,7 +2710,7 @@
             this.O2_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.O2_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.O2_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.O2_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.O2_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.O2_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.O2_FlowRate.Name = "O2_FlowRate";
             this.O2_FlowRate.ReadOnly = true;
@@ -2693,7 +2723,7 @@
             // O2_SetVal
             // 
             this.O2_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.O2_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.O2_SetVal.Location = new System.Drawing.Point(140, 15);
             this.O2_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.O2_SetVal.Name = "O2_SetVal";
             this.O2_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -2723,7 +2753,7 @@
             this.CH4_groupBox.Controls.Add(this.CH4_FlowRate);
             this.CH4_groupBox.Location = new System.Drawing.Point(106, 88);
             this.CH4_groupBox.Name = "CH4_groupBox";
-            this.CH4_groupBox.Size = new System.Drawing.Size(195, 70);
+            this.CH4_groupBox.Size = new System.Drawing.Size(195, 50);
             this.CH4_groupBox.TabIndex = 3;
             this.CH4_groupBox.TabStop = false;
             this.CH4_groupBox.Text = "CH4 Flow Rate, sccm";
@@ -2733,7 +2763,7 @@
             this.CH4_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.CH4_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.CH4_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.CH4_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.CH4_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.CH4_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.CH4_FlowRate.Name = "CH4_FlowRate";
             this.CH4_FlowRate.ReadOnly = true;
@@ -2746,7 +2776,7 @@
             // CH4_Set
             // 
             this.CH4_Set.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.CH4_Set.Location = new System.Drawing.Point(70, 15);
+            this.CH4_Set.Location = new System.Drawing.Point(72, 15);
             this.CH4_Set.Name = "CH4_Set";
             this.CH4_Set.Size = new System.Drawing.Size(64, 26);
             this.CH4_Set.TabIndex = 312;
@@ -2755,7 +2785,7 @@
             // CH4_SetVal
             // 
             this.CH4_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.CH4_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.CH4_SetVal.Location = new System.Drawing.Point(140, 15);
             this.CH4_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.CH4_SetVal.Name = "CH4_SetVal";
             this.CH4_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -2785,7 +2815,7 @@
             this.N2_groupBox.Controls.Add(this.N2_Set);
             this.N2_groupBox.Location = new System.Drawing.Point(106, 161);
             this.N2_groupBox.Name = "N2_groupBox";
-            this.N2_groupBox.Size = new System.Drawing.Size(195, 70);
+            this.N2_groupBox.Size = new System.Drawing.Size(195, 50);
             this.N2_groupBox.TabIndex = 2;
             this.N2_groupBox.TabStop = false;
             this.N2_groupBox.Text = "N2 Flow Rate, sccm";
@@ -2798,7 +2828,7 @@
             0,
             0,
             0});
-            this.N2_Set.Location = new System.Drawing.Point(70, 15);
+            this.N2_Set.Location = new System.Drawing.Point(72, 15);
             this.N2_Set.Maximum = new decimal(new int[] {
             1000,
             0,
@@ -2814,7 +2844,7 @@
             this.N2_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.N2_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.N2_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.N2_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.N2_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.N2_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.N2_FlowRate.Name = "N2_FlowRate";
             this.N2_FlowRate.ReadOnly = true;
@@ -2827,7 +2857,7 @@
             // N2_SetVal
             // 
             this.N2_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.N2_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.N2_SetVal.Location = new System.Drawing.Point(140, 15);
             this.N2_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.N2_SetVal.Name = "N2_SetVal";
             this.N2_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -2859,7 +2889,7 @@
             this.H2_groupBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.H2_groupBox.Location = new System.Drawing.Point(106, 19);
             this.H2_groupBox.Name = "H2_groupBox";
-            this.H2_groupBox.Size = new System.Drawing.Size(195, 68);
+            this.H2_groupBox.Size = new System.Drawing.Size(195, 50);
             this.H2_groupBox.TabIndex = 1;
             this.H2_groupBox.TabStop = false;
             this.H2_groupBox.Text = "H2 Flow Rate, sccm";
@@ -2872,7 +2902,7 @@
             0,
             0,
             0});
-            this.H2_Set.Location = new System.Drawing.Point(70, 15);
+            this.H2_Set.Location = new System.Drawing.Point(72, 15);
             this.H2_Set.Maximum = new decimal(new int[] {
             1000,
             0,
@@ -2889,7 +2919,7 @@
             this.H2_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.H2_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.H2_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.H2_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.H2_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.H2_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.H2_FlowRate.Name = "H2_FlowRate";
             this.H2_FlowRate.ReadOnly = true;
@@ -2902,7 +2932,7 @@
             // H2_SetVal
             // 
             this.H2_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.H2_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.H2_SetVal.Location = new System.Drawing.Point(140, 15);
             this.H2_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.H2_SetVal.Name = "H2_SetVal";
             this.H2_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -3175,7 +3205,7 @@
             this.H22_groupBox.Controls.Add(this.label52);
             this.H22_groupBox.Location = new System.Drawing.Point(106, 378);
             this.H22_groupBox.Name = "H22_groupBox";
-            this.H22_groupBox.Size = new System.Drawing.Size(195, 70);
+            this.H22_groupBox.Size = new System.Drawing.Size(195, 50);
             this.H22_groupBox.TabIndex = 489;
             this.H22_groupBox.TabStop = false;
             this.H22_groupBox.Text = "H2 Flow Rate, sccm";
@@ -3201,7 +3231,7 @@
             0,
             0,
             131072});
-            this.H22_Set.Location = new System.Drawing.Point(70, 15);
+            this.H22_Set.Location = new System.Drawing.Point(72, 15);
             this.H22_Set.Maximum = new decimal(new int[] {
             10,
             0,
@@ -3217,7 +3247,7 @@
             this.H22_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.H22_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.H22_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.H22_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.H22_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.H22_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.H22_FlowRate.Name = "H22_FlowRate";
             this.H22_FlowRate.ReadOnly = true;
@@ -3230,7 +3260,7 @@
             // H22_SetVal
             // 
             this.H22_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.H22_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.H22_SetVal.Location = new System.Drawing.Point(140, 15);
             this.H22_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.H22_SetVal.Name = "H22_SetVal";
             this.H22_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -3271,7 +3301,7 @@
             this.Ar_groupBox.Controls.Add(this.label33);
             this.Ar_groupBox.Location = new System.Drawing.Point(106, 304);
             this.Ar_groupBox.Name = "Ar_groupBox";
-            this.Ar_groupBox.Size = new System.Drawing.Size(195, 70);
+            this.Ar_groupBox.Size = new System.Drawing.Size(195, 50);
             this.Ar_groupBox.TabIndex = 5;
             this.Ar_groupBox.TabStop = false;
             this.Ar_groupBox.Text = "Ar Flow Rate, sccm";
@@ -3297,7 +3327,7 @@
             0,
             0,
             65536});
-            this.AR_Set.Location = new System.Drawing.Point(70, 15);
+            this.AR_Set.Location = new System.Drawing.Point(72, 15);
             this.AR_Set.Maximum = new decimal(new int[] {
             10,
             0,
@@ -3313,7 +3343,7 @@
             this.AR_FlowRate.BackColor = System.Drawing.Color.Blue;
             this.AR_FlowRate.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.AR_FlowRate.ForeColor = System.Drawing.Color.White;
-            this.AR_FlowRate.Location = new System.Drawing.Point(4, 15);
+            this.AR_FlowRate.Location = new System.Drawing.Point(6, 15);
             this.AR_FlowRate.Margin = new System.Windows.Forms.Padding(3, 3, 0, 3);
             this.AR_FlowRate.Name = "AR_FlowRate";
             this.AR_FlowRate.ReadOnly = true;
@@ -3326,7 +3356,7 @@
             // Ar_SetVal
             // 
             this.Ar_SetVal.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.Ar_SetVal.Location = new System.Drawing.Point(139, 15);
+            this.Ar_SetVal.Location = new System.Drawing.Point(140, 15);
             this.Ar_SetVal.Margin = new System.Windows.Forms.Padding(2);
             this.Ar_SetVal.Name = "Ar_SetVal";
             this.Ar_SetVal.Size = new System.Drawing.Size(49, 26);
@@ -3699,7 +3729,8 @@
         private System.Windows.Forms.RichTextBox richTextBox1;
         public System.Windows.Forms.GroupBox ManualMode_groupBox;
         public System.Windows.Forms.GroupBox AutoMode_groupBox;
-        private System.Windows.Forms.CheckBox ContinueManualMode;
+        private System.Windows.Forms.Button StepPrevious;
+        private System.Windows.Forms.Button StepNext;
         private System.Windows.Forms.GroupBox groupBox12;
         private System.Windows.Forms.Label TimeStepDuration;
         private System.Windows.Forms.GroupBox groupBox11;

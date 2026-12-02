@@ -44,15 +44,15 @@ namespace ArdisCVDCore
             this.RenameStepButton = new System.Windows.Forms.Button();
             this.DeleteStepButton = new System.Windows.Forms.Button();
             this.NewStepName = new System.Windows.Forms.TextBox();
-            this.Seconds_ComboBox = new System.Windows.Forms.ComboBox();
-            this.Minutes_ComboBox = new System.Windows.Forms.ComboBox();
+            this.Seconds_Spinner = new ArdisCVDCore.TimeSpinner();
+            this.Minutes_Spinner = new ArdisCVDCore.TimeSpinner();
             this.label11 = new System.Windows.Forms.Label();
             this.label12 = new System.Windows.Forms.Label();
             this.label13 = new System.Windows.Forms.Label();
             this.StepDurationGroupBox = new System.Windows.Forms.GroupBox();
             this.Pause_CheckBox = new System.Windows.Forms.CheckBox();
             this.label27 = new System.Windows.Forms.Label();
-            this.HourTextBox = new System.Windows.Forms.NumericUpDown();
+            this.HourTextBox = new ArdisCVDCore.TimeSpinner();
             this.TSampleCenter = new System.Windows.Forms.NumericUpDown();
             this.label32 = new System.Windows.Forms.Label();
             this.label33 = new System.Windows.Forms.Label();
@@ -285,6 +285,8 @@ namespace ArdisCVDCore
             this.menuStrip1.SuspendLayout();
             this.StepDurationGroupBox.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.HourTextBox)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Minutes_Spinner)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Seconds_Spinner)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.TSampleCenter)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.TInternalH2O)).BeginInit();
             this.TemperatureGroupBox.SuspendLayout();
@@ -490,147 +492,37 @@ namespace ArdisCVDCore
             this.NewStepName.Size = new System.Drawing.Size(202, 20);
             this.NewStepName.TabIndex = 3;
             // 
-            // Seconds_ComboBox
+            // Seconds_Spinner
             // 
-            this.Seconds_ComboBox.FormattingEnabled = true;
-            this.Seconds_ComboBox.Items.AddRange(new object[] {
-            "00",
-            "01",
-            "02",
-            "03",
-            "04",
-            "05",
-            "06",
-            "07",
-            "08",
-            "09",
-            "10",
-            "11",
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20",
-            "21",
-            "22",
-            "23",
-            "24",
-            "25",
-            "26",
-            "27",
-            "28",
-            "29",
-            "30",
-            "31",
-            "32",
-            "33",
-            "34",
-            "35",
-            "36",
-            "37",
-            "38",
-            "39",
-            "40",
-            "41",
-            "42",
-            "43",
-            "44",
-            "45",
-            "46",
-            "47",
-            "48",
-            "49",
-            "50",
-            "51",
-            "52",
-            "53",
-            "54",
-            "55",
-            "56",
-            "57",
-            "58",
-            "59"});
-            this.Seconds_ComboBox.Location = new System.Drawing.Point(161, 36);
-            this.Seconds_ComboBox.Name = "Seconds_ComboBox";
-            this.Seconds_ComboBox.Size = new System.Drawing.Size(40, 21);
-            this.Seconds_ComboBox.TabIndex = 123;
-            this.Seconds_ComboBox.Text = "00";
-            this.Seconds_ComboBox.Leave += new System.EventHandler(this.LeaveTimeCombo);
+            this.Seconds_Spinner.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.Seconds_Spinner.Location = new System.Drawing.Point(158, 36);
+            this.Seconds_Spinner.Maximum = new decimal(new int[] {
+            59,
+            0,
+            0,
+            0});
+            this.Seconds_Spinner.Name = "Seconds_Spinner";
+            this.Seconds_Spinner.Size = new System.Drawing.Size(46, 22);
+            this.Seconds_Spinner.TabIndex = 123;
+            this.Seconds_Spinner.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.Seconds_Spinner.ValueChanged += new System.EventHandler(this.StepDuration_ValueChanged);
+            this.Seconds_Spinner.Leave += new System.EventHandler(this.LeaveTimeCombo);
             // 
-            // Minutes_ComboBox
+            // Minutes_Spinner
             // 
-            this.Minutes_ComboBox.FormattingEnabled = true;
-            this.Minutes_ComboBox.Items.AddRange(new object[] {
-            "00",
-            "01",
-            "02",
-            "03",
-            "04",
-            "05",
-            "06",
-            "07",
-            "08",
-            "09",
-            "10",
-            "11",
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20",
-            "21",
-            "22",
-            "23",
-            "24",
-            "25",
-            "26",
-            "27",
-            "28",
-            "29",
-            "30",
-            "31",
-            "32",
-            "33",
-            "34",
-            "35",
-            "36",
-            "37",
-            "38",
-            "39",
-            "40",
-            "41",
-            "42",
-            "43",
-            "44",
-            "45",
-            "46",
-            "47",
-            "48",
-            "49",
-            "50",
-            "51",
-            "52",
-            "53",
-            "54",
-            "55",
-            "56",
-            "57",
-            "58",
-            "59"});
-            this.Minutes_ComboBox.Location = new System.Drawing.Point(106, 36);
-            this.Minutes_ComboBox.Name = "Minutes_ComboBox";
-            this.Minutes_ComboBox.Size = new System.Drawing.Size(40, 21);
-            this.Minutes_ComboBox.TabIndex = 122;
-            this.Minutes_ComboBox.Text = "00";
-            this.Minutes_ComboBox.Leave += new System.EventHandler(this.LeaveTimeCombo);
+            this.Minutes_Spinner.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.Minutes_Spinner.Location = new System.Drawing.Point(103, 36);
+            this.Minutes_Spinner.Maximum = new decimal(new int[] {
+            59,
+            0,
+            0,
+            0});
+            this.Minutes_Spinner.Name = "Minutes_Spinner";
+            this.Minutes_Spinner.Size = new System.Drawing.Size(46, 22);
+            this.Minutes_Spinner.TabIndex = 122;
+            this.Minutes_Spinner.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.Minutes_Spinner.ValueChanged += new System.EventHandler(this.StepDuration_ValueChanged);
+            this.Minutes_Spinner.Leave += new System.EventHandler(this.LeaveTimeCombo);
             // 
             // label11
             // 
@@ -668,8 +560,8 @@ namespace ArdisCVDCore
             this.StepDurationGroupBox.Controls.Add(this.label12);
             this.StepDurationGroupBox.Controls.Add(this.label13);
             this.StepDurationGroupBox.Controls.Add(this.label11);
-            this.StepDurationGroupBox.Controls.Add(this.Minutes_ComboBox);
-            this.StepDurationGroupBox.Controls.Add(this.Seconds_ComboBox);
+            this.StepDurationGroupBox.Controls.Add(this.Minutes_Spinner);
+            this.StepDurationGroupBox.Controls.Add(this.Seconds_Spinner);
             this.StepDurationGroupBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.StepDurationGroupBox.Location = new System.Drawing.Point(763, 565);
             this.StepDurationGroupBox.Name = "StepDurationGroupBox";
@@ -713,6 +605,7 @@ namespace ArdisCVDCore
             this.HourTextBox.Size = new System.Drawing.Size(50, 22);
             this.HourTextBox.TabIndex = 121;
             this.HourTextBox.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.HourTextBox.ValueChanged += new System.EventHandler(this.StepDuration_ValueChanged);
             this.HourTextBox.Leave += new System.EventHandler(this.LeaveTimeCombo);
             // 
             // TSampleCenter
@@ -3764,6 +3657,8 @@ namespace ArdisCVDCore
             this.StepDurationGroupBox.ResumeLayout(false);
             this.StepDurationGroupBox.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.HourTextBox)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Minutes_Spinner)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Seconds_Spinner)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.TSampleCenter)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.TInternalH2O)).EndInit();
             this.TemperatureGroupBox.ResumeLayout(false);
@@ -3871,8 +3766,8 @@ namespace ArdisCVDCore
         private System.Windows.Forms.Button RenameStepButton;
         private System.Windows.Forms.Button DeleteStepButton;
         private System.Windows.Forms.TextBox NewStepName;
-        private System.Windows.Forms.ComboBox Seconds_ComboBox;
-        private System.Windows.Forms.ComboBox Minutes_ComboBox;
+        private ArdisCVDCore.TimeSpinner Seconds_Spinner;
+        private ArdisCVDCore.TimeSpinner Minutes_Spinner;
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label13;
@@ -3880,7 +3775,7 @@ namespace ArdisCVDCore
         private System.Windows.Forms.NumericUpDown TSampleCenter;
         private System.Windows.Forms.Label label32;
         private System.Windows.Forms.Label label33;
-        private System.Windows.Forms.NumericUpDown HourTextBox;
+        private ArdisCVDCore.TimeSpinner HourTextBox;
         private System.Windows.Forms.Label label37;
         private System.Windows.Forms.Label label38;
         private System.Windows.Forms.NumericUpDown TInternalH2O;

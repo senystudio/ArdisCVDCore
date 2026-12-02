@@ -11,6 +11,7 @@ namespace ArdisCVDCore
     public partial class MainForm
     {
         internal const decimal MaxRecipeChamberTorr = 500;
+        private const int PreviousStepWindowSeconds = 3;
 
         private static readonly bool[] VacuumValveFitted = { true, true, false, true, true, true, true, false };
 
@@ -31,6 +32,7 @@ namespace ArdisCVDCore
         private StepItemData _autoPreviousStep;
         private string _autoWaiting;
         private RecipeEditor _recipeEditor;
+        private ToolStripMenuItem _openRecipeMenu;
 
         private void AddRecipeEditorMenu()
         {
@@ -44,6 +46,13 @@ namespace ArdisCVDCore
 
             fileToolStripMenuItem.DropDownItems.Insert(exitIndex, new ToolStripSeparator());
             fileToolStripMenuItem.DropDownItems.Insert(exitIndex, item);
+
+            _openRecipeMenu = new ToolStripMenuItem("Open Recipe...");
+            Theme.Glyph(_openRecipeMenu, '\uE838', 20);
+            _openRecipeMenu.Click += RecipeOpen_Click;
+            _openRecipeMenu.Enabled = !_autoActive && !_manualRunActive;
+            fileToolStripMenuItem.DropDownItems.Insert(0, new ToolStripSeparator());
+            fileToolStripMenuItem.DropDownItems.Insert(0, _openRecipeMenu);
         }
 
         private void RecipeOpen_Click(object sender, EventArgs e)
@@ -156,13 +165,119 @@ namespace ArdisCVDCore
                 return;
             }
 
-            string question = ContinueManualMode.Checked
-                ? "Do you want to Stop the Recipe and continue manually? "
-                : "Do you want to Stop the Recipe without continuing manually? ";
-            if (MessageBox.Show(this, question, "Question", MessageBoxButtons.YesNo) != DialogResult.Yes)
+            DialogResult choice = AskHowToStop();
+            if (choice == DialogResult.Cancel || !_autoActive)
                 return;
 
-            StopRecipe(ContinueManualMode.Checked, false);
+            StopRecipe(choice == DialogResult.Yes, false);
+        }
+
+        private DialogResult AskHowToStop()
+        {
+            using (Form form = new Form())
+            {
+                form.Text = "Automatic Mode";
+                form.Icon = Res.AppIcon;
+                form.FormBorderStyle = FormBorderStyle.FixedDialog;
+                form.MaximizeBox = false;
+                form.MinimizeBox = false;
+                form.ShowInTaskbar = false;
+                form.StartPosition = FormStartPosition.CenterParent;
+                form.Font = new Font("Segoe UI", 9F);
+                form.ClientSize = new Size(440, 150);
+
+                Label text = new Label
+                {
+                    AutoSize = false,
+                    Location = new Point(14, 12),
+                    Size = new Size(412, 84),
+                    Text = "Stop the recipe?\r\n\r\n"
+                        + "Continue Manually: everything stays as it is, Manual Run starts.\r\n"
+                        + "Shut Down: microwave and preheat off, gases to 0, all valves closed, "
+                        + "turbo pump and water off, forevacuum pump off once the turbo pump has stopped."
+                };
+
+                Button cancel = new Button
+                {
+                    Text = "Cancel",
+                    Size = new Size(130, 28),
+                    Location = new Point(296, 108),
+                    DialogResult = DialogResult.Cancel,
+                    TabIndex = 0
+                };
+                Button manual = new Button
+                {
+                    Text = "Continue Manually",
+                    Size = new Size(130, 28),
+                    Location = new Point(14, 108),
+                    DialogResult = DialogResult.Yes,
+                    TabIndex = 1
+                };
+                Button shutDown = new Button
+                {
+                    Text = "Shut Down",
+                    Size = new Size(130, 28),
+                    Location = new Point(155, 108),
+                    DialogResult = DialogResult.No,
+                    TabIndex = 2
+                };
+
+                form.CancelButton = cancel;
+                form.Controls.Add(text);
+                form.Controls.Add(cancel);
+                form.Controls.Add(manual);
+                form.Controls.Add(shutDown);
+                Theme.Apply(form);
+
+                return form.ShowDialog(this);
+            }
+        }
+
+        private void StepPrevious_Click(object sender, EventArgs e)
+        {
+            if (!_autoActive || _recipe == null)
+                return;
+
+            bool restartCurrent = _autoStepStarted && _autoStepTicks >= PreviousStepWindowSeconds;
+            int target = restartCurrent ? _autoStepIndex : Math.Max(0, _autoStepIndex - 1);
+            JumpToStep(target);
+        }
+
+        private void StepNext_Click(object sender, EventArgs e)
+        {
+            if (!_autoActive || _recipe == null)
+                return;
+
+            if (_autoStepIndex + 1 < _recipe.Count)
+            {
+                JumpToStep(_autoStepIndex + 1);
+                return;
+            }
+
+            int from = _autoStepIndex;
+            if (MessageBox.Show(this, "This is the last step. Finish the recipe?", "Question",
+                    MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+            if (!_autoActive || _autoStepIndex != from)
+                return;
+
+            FinishRecipe();
+        }
+
+        private void JumpToStep(int index)
+        {
+            int from = _autoStepIndex;
+            string verb = index == from ? "Restart" : "Go to";
+            string question = verb + " step " + (index + 1).ToString(CultureInfo.InvariantCulture)
+                + " \"" + _recipe[index].StepName + "\"?";
+            if (MessageBox.Show(this, question, "Question", MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+            if (!_autoActive || _autoStepIndex != from)
+                return;
+
+            _autoStepIndex = index;
+            BeginRecipeStep();
+            ShowAutoProgress();
         }
 
         private void AutomaticPause_Click(object sender, EventArgs e)
@@ -212,7 +327,7 @@ namespace ArdisCVDCore
             ProcessLogger.BeginSession();
 
             AutoStartTimeValue.Text = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-            AutomaticRun.Text = "Stop";
+            ShowRecipeRunIcon(true);
             AutomaticPause.BackColor = Theme.Current.ButtonBack;
             ApplyManualRunGate();
         }
@@ -764,7 +879,7 @@ namespace ArdisCVDCore
 
         private void FinishRecipe()
         {
-            StopRecipe(ContinueManualMode.Checked, false);
+            StopRecipe(true, false);
             BeginInvoke(new MethodInvoker(delegate
             {
                 MessageBox.Show(this, "Recipe Finished!", "Automatic Mode",
@@ -777,7 +892,7 @@ namespace ArdisCVDCore
             if (!_autoActive)
                 return;
 
-            StopRecipe(ContinueManualMode.Checked, true);
+            StopRecipe(true, true);
             BeginInvoke(new MethodInvoker(delegate
             {
                 MessageBox.Show(this, "The recipe was stopped by a PLC abort.", "Automatic Mode",
@@ -800,7 +915,7 @@ namespace ArdisCVDCore
 
             ProcessLogger.CreateLogFileEnded();
 
-            AutomaticRun.Text = "Run";
+            ShowRecipeRunIcon(false);
             AutomaticPause.BackColor = Theme.Current.ButtonBack;
             CurrentStepName.Text = "...";
             AutoStartTimeValue.Text = IdleTime;

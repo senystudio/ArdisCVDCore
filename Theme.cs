@@ -204,13 +204,18 @@ namespace ArdisCVDCore
 
         private sealed class GlyphEntry
         {
-            public ToolStripItem Item;
+            public object Owner;
+            public Func<bool> Gone;
+            public Func<Image> Get;
+            public Action<Image> Set;
             public char Glyph;
             public int Size;
+            public Control Button;
         }
 
         private static readonly ConditionalWeakTable<Control, Snapshot> _snapshots = new ConditionalWeakTable<Control, Snapshot>();
         private static readonly List<GlyphEntry> _glyphs = new List<GlyphEntry>();
+        private static readonly HashSet<Control> _glyphButtons = new HashSet<Control>();
         private static readonly MethodInfo _ownBack = typeof(Control).GetMethod("ShouldSerializeBackColor", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly MethodInfo _ownFore = typeof(Control).GetMethod("ShouldSerializeForeColor", BindingFlags.Instance | BindingFlags.NonPublic);
         private static Image _logoLight;
@@ -278,21 +283,70 @@ namespace ArdisCVDCore
 
         public static void Glyph(ToolStripItem item, char glyph, int size)
         {
-            _glyphs.RemoveAll(entry => entry.Item == item);
-            _glyphs.Add(new GlyphEntry { Item = item, Glyph = glyph, Size = size });
-            item.Image = Res.Glyph(glyph, Current.Text, size);
+            AddGlyph(new GlyphEntry
+            {
+                Owner = item,
+                Gone = () => item.IsDisposed,
+                Get = () => item.Image,
+                Set = image => item.Image = image,
+                Glyph = glyph,
+                Size = size
+            });
+        }
+
+        public static bool Glyph(ButtonBase button, char glyph, int size)
+        {
+            AddGlyph(new GlyphEntry
+            {
+                Owner = button,
+                Gone = () => button.IsDisposed,
+                Get = () => button.Image,
+                Set = image => button.Image = image,
+                Glyph = glyph,
+                Size = size,
+                Button = button
+            });
+
+            if (_glyphButtons.Add(button))
+            {
+                button.EnabledChanged += (s, e) => RedrawGlyph(button);
+                button.Disposed += (s, e) => _glyphButtons.Remove(button);
+            }
+            return button.Image != null;
+        }
+
+        private static void RedrawGlyph(Control button)
+        {
+            GlyphEntry entry = _glyphs.Find(e => e.Owner == button);
+            if (entry != null)
+                DrawGlyph(entry, true);
+        }
+
+        private static void AddGlyph(GlyphEntry added)
+        {
+            bool ours = _glyphs.RemoveAll(entry => entry.Owner == added.Owner) > 0;
+            _glyphs.Add(added);
+            DrawGlyph(added, ours);
+        }
+
+        private static void DrawGlyph(GlyphEntry entry, bool disposeOld)
+        {
+            Image old = entry.Get();
+            if (entry.Button == null)
+                entry.Set(Res.Glyph(entry.Glyph, Current.Text, entry.Size));
+            else
+                entry.Set(Res.BoldGlyph(entry.Glyph,
+                    entry.Button.Enabled ? Current.Text : Blend(Current.Text, Current.ButtonBack, 0.6),
+                    entry.Size));
+            if (disposeOld && old != null)
+                old.Dispose();
         }
 
         private static void RefreshGlyphs()
         {
-            _glyphs.RemoveAll(entry => entry.Item.IsDisposed);
+            _glyphs.RemoveAll(entry => entry.Gone());
             foreach (GlyphEntry entry in _glyphs)
-            {
-                Image old = entry.Item.Image;
-                entry.Item.Image = Res.Glyph(entry.Glyph, Current.Text, entry.Size);
-                if (old != null)
-                    old.Dispose();
-            }
+                DrawGlyph(entry, true);
         }
 
         private static void Restyle(Control control, Palette previous)
