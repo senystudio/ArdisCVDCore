@@ -335,6 +335,15 @@ namespace ArdisCVDCore
             XmlElement Comments = doc.GetElementsByTagName("StepComments")[0] as XmlElement;
             return Comments.InnerText;
         }
+        public static string ToXml(IList<StepItemData> a_stations)
+        {
+            XmlSerializer serializer = new XmlSerializer(typeof(List<StepItemData>));
+            using (StringWriter sw = new StringWriter())
+            {
+                serializer.Serialize(sw, a_stations);
+                return sw.ToString();
+            }
+        }
         public static void Serialization(IList<StepItemData> a_stations, string a_fileName)
         {
             XmlSerializer serializer = new XmlSerializer(typeof(List<StepItemData>));

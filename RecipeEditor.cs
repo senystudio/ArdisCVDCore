@@ -21,10 +21,10 @@ namespace ArdisCVDCore
         TimeSpan RecipeSpan;
         public DateTime StartTime;
 
-        bool bIsModified;
         bool bIsFileName;
         bool bIsCopyStepValues;
         bool bLoadingDuration;
+        string savedXml = "";
 
         const string InsertAfterText = "Insert Step After";
         const string InsertBeforeText = "Insert Step Before";
@@ -169,16 +169,18 @@ namespace ArdisCVDCore
             Comments.Enabled = false;
 
             bIsFileName = false;
-            bIsModified = false;
             bIsCopyStepValues = false;
             CopyStepValues.Enabled = false;
             PasteStepValues.Enabled = false;
             GCF_groupBox.Enabled = false;
-            this.Text = "Recipe Editor   ";
+            this.Text = "Recipe Editor";
         }
 
         private void newToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (!ConfirmDiscard("creating a new recipe"))
+                return;
+
             StepArray.Clear();
             StepItemlistBox.Items.Clear();
             NewStepName.Enabled = false;
@@ -234,13 +236,14 @@ namespace ArdisCVDCore
             CopyStepValues.Enabled = true;
             PasteStepValues.Enabled = true;
 
-            this.Text = "Recipe Editor   ";
+            this.Text = "Recipe Editor";
             string format = "dd MMM yyyy HH:mm ";
             string commText = "The recipe was created on " + StartTime.ToString(format, new CultureInfo("en-US"));
             Comments.Text = commText;
             StepArray[0].StepComments = commText;
-            bIsModified = true;
             bIsFileName = false;
+            sFileName = "";
+            MarkSaved();
         }
 
         private static StepItemData NewStep(string name)
@@ -258,6 +261,9 @@ namespace ArdisCVDCore
 
         private void loadToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (!ConfirmDiscard("opening another recipe"))
+                return;
+
             List<StepItemData> loaded;
             using (OpenFileDialog openFileDialogRecipe = CreateOpenDialog())
             {
@@ -314,10 +320,9 @@ namespace ArdisCVDCore
             StepItemlistBox.SetSelected(0, true);
             StepItemlistBox.Focus();
             CopyStepValues.Enabled = true;
-            bIsModified = true;
-            this.Text = "Recipe Editor   " + sFileName;
             if (StepItemlistBox.SelectedIndex == 0)
                 NewStepName.Text = StepArray[0].StepName;
+            MarkSaved();
         }
 
         private void saveToolStripMenuItem_Click(object sender, EventArgs e)
@@ -369,7 +374,7 @@ namespace ArdisCVDCore
             }
         }
 
-        private void saveRecipe(string fname)
+        private bool saveRecipe(string fname)
         {
             try
             {
@@ -379,16 +384,81 @@ namespace ArdisCVDCore
             {
                 MessageBox.Show(this, "Can't save the recipe:\r\n\r\n" + ex.Message, "Recipe Editor",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                return false;
             }
             MessageBox.Show(sFileName + " is Saved");
-            this.Text = "Recipe Editor   " + fname;
-            bIsModified = false;
+            savedXml = DataSerializer.ToXml(StepArray);
+            UpdateTitle();
+            return true;
+        }
+
+        private void MarkSaved()
+        {
+            UpdateStepSettings(null, null);
+            savedXml = DataSerializer.ToXml(StepArray);
+            UpdateTitle();
+        }
+
+        private void UpdateTitle()
+        {
+            if (StepArray == null || StepArray.Count == 0)
+            {
+                Text = "Recipe Editor";
+                return;
+            }
+            string name = sFileName != "" ? Path.GetFileNameWithoutExtension(sFileName) : "Untitled";
+            bool unsaved = DataSerializer.ToXml(StepArray) != savedXml;
+            Text = name + (unsaved ? " (Unsaved)" : "") + " - Recipe Editor";
+        }
+
+        private bool HasUnsavedChanges()
+        {
+            if (StepArray == null || StepArray.Count == 0)
+                return false;
+            UpdateStepSettings(null, null);
+            return DataSerializer.ToXml(StepArray) != savedXml;
+        }
+
+        private bool SaveBeforeLeaving()
+        {
+            UpdateStepSettings(null, null);
+            if (bIsFileName && sFileName != "")
+                return saveRecipe(sFileName);
+
+            Directory.CreateDirectory(RecipeFolder);
+            saveFileDialog1.Filter = "xml files (*.xml)|*.xml|All files (*.*)|*.*";
+            if (string.IsNullOrEmpty(saveFileDialog1.InitialDirectory))
+                saveFileDialog1.InitialDirectory = RecipeFolder;
+            if (saveFileDialog1.ShowDialog(this) != DialogResult.OK)
+                return false;
+            sFileName = saveFileDialog1.FileName;
+            bIsFileName = true;
+            return saveRecipe(sFileName);
+        }
+
+        private string UnsavedRecipeName()
+        {
+            return bIsFileName && sFileName != "" ? "\"" + Path.GetFileName(sFileName) + "\"" : "The new recipe";
+        }
+
+        private bool ConfirmDiscard(string action)
+        {
+            if (!HasUnsavedChanges())
+                return true;
+
+            DialogResult answer = MessageBox.Show(this,
+                UnsavedRecipeName() + " has unsaved changes.\r\n\r\nSave them before " + action + "?",
+                "Recipe Editor", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button3);
+            if (answer == DialogResult.Cancel)
+                return false;
+            if (answer == DialogResult.Yes)
+                return SaveBeforeLeaving();
+            return true;
         }
 
         private void exitToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (bIsModified) { MessageBox.Show("Recipe Modified!"); return; }
             Close();
         }
 
@@ -446,7 +516,7 @@ namespace ArdisCVDCore
                 RenameStepButton.Enabled = true;
                 NewStepName.Enabled = false;
                 button.Text = idleText;
-                bIsModified = true;
+                UpdateTitle();
                 StepItemlistBox.SelectedIndex = index;
                 StepItemlistBox_SelectedIndexChanged(null, null);
             }
@@ -582,7 +652,7 @@ namespace ArdisCVDCore
             StepItemlistBox.Items.Insert(to, item);
             StepItemlistBox.SelectedIndex = to;
             StepItemlistBox_SelectedIndexChanged(null, null);
-            bIsModified = true;
+            UpdateTitle();
         }
 
         private void RenameStep_Click(object sender, EventArgs e)
@@ -615,7 +685,7 @@ namespace ArdisCVDCore
                 DeleteStepButton.Enabled = true;
                 NewStepName.Enabled = false;
                 RenameStepButton.Text = "Rename Step";
-                bIsModified = true;
+                UpdateTitle();
             }
         }
 
@@ -642,7 +712,7 @@ namespace ArdisCVDCore
                 StepItemlistBox.Items.RemoveAt(index);
                 StepItemlistBox.SelectedIndex = Math.Min(index, StepItemlistBox.Items.Count - 1);
                 CalculateTotalTimeSpan();
-                bIsModified = true;
+                UpdateTitle();
             }
         }
 
@@ -849,7 +919,6 @@ namespace ArdisCVDCore
             if (StepArray == null || StepArray.Count == 0 || Step == null)
                 return;
 
-            bIsModified = true;
             StepArray[0].StepComments = Comments.Text;
             Step.StepDuration = SpinnerDuration();
 
@@ -1034,6 +1103,7 @@ namespace ArdisCVDCore
             Step.Bubbler.SetTemperatureAutomode = Convert.ToDouble(BubblerTemperature.Value);
 
             Step.bStepPause = Pause_CheckBox.Checked;
+            UpdateTitle();
         }
 
         private void CalculateTotalTimeSpan()
@@ -1060,7 +1130,7 @@ namespace ArdisCVDCore
                 return;
 
             Step.StepDuration = duration;
-            bIsModified = true;
+            UpdateTitle();
             CalculateTotalTimeSpan();
         }
 
@@ -1104,11 +1174,25 @@ namespace ArdisCVDCore
 
         private void RecipeEditor_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!AppExiting && e.CloseReason == CloseReason.UserClosing)
+            if (AppExiting)
             {
-                DialogResult dialogResult = MessageBox.Show("Do you want to Exit?", "Question", MessageBoxButtons.YesNo);
-                if (dialogResult == DialogResult.No) { e.Cancel = true; return; }
+                if (HasUnsavedChanges() && MessageBox.Show(this,
+                        UnsavedRecipeName() + " has unsaved changes.\r\n\r\nSave them before exiting?",
+                        "Recipe Editor", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    SaveBeforeLeaving();
+                return;
             }
+            if (e.CloseReason != CloseReason.UserClosing)
+                return;
+
+            if (HasUnsavedChanges())
+            {
+                if (!ConfirmDiscard("closing the editor"))
+                    e.Cancel = true;
+                return;
+            }
+            DialogResult dialogResult = MessageBox.Show("Do you want to Exit?", "Question", MessageBoxButtons.YesNo);
+            if (dialogResult == DialogResult.No) { e.Cancel = true; return; }
         }
 
         private void Autotune_En_CheckedChanged(object sender, EventArgs e)
