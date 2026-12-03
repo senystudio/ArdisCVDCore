@@ -39,7 +39,7 @@ namespace ArdisCVDCore.modules_hw
         public const byte CmdReinitGas = 20;
         public const byte CmdReboot = 30;
 
-        public static readonly string[] MfcDevices = { "MFC_H2", "MFC_CH4", "MFC_O2", "MFC_N2", "MFC_Ar", "MFC_H22" };
+        public static readonly string[] MfcDevices = { "MFC_H2", "MFC_CH4", "MFC_N2", "MFC_O2", "MFC_Ar", "MFC_H22" };
 
         private const byte UnitId = 1;
         private const ushort CommandRegister = 148;

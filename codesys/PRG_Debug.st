@@ -57,8 +57,8 @@ FOR i := 0 TO 5 DO
 END_FOR;
 MFC_H2.xReset  := afbMfcReset[0].Q;
 MFC_CH4.xReset := afbMfcReset[1].Q;
-MFC_O2.xReset  := afbMfcReset[2].Q;
-MFC_N2.xReset  := afbMfcReset[3].Q;
+MFC_N2.xReset  := afbMfcReset[2].Q;
+MFC_O2.xReset  := afbMfcReset[3].Q;
 MFC_Ar.xReset  := afbMfcReset[4].Q;
 MFC_H22.xReset := afbMfcReset[5].Q;
 

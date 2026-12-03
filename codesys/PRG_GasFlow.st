@@ -2,7 +2,7 @@ PROGRAM PRG_GasFlow
 (* mass flow controllers, six gas channels *)
 VAR CONSTANT
     (* full scale per channel, sccm *)
-    aFullScaleSccm : ARRAY[0..5] OF REAL := [1000.0, 100.0, 50.0, 1000.0, 10.0, 1000.0];
+    aFullScaleSccm : ARRAY[0..5] OF REAL := [1000.0, 100.0, 1000.0, 50.0, 10.0, 1000.0];
     C_INIT_DELAY_SCANS : INT := 3;
 END_VAR
 VAR
@@ -29,8 +29,8 @@ xGasSubsystemEnable := (awHolding[0] = WORD#1) AND ((awHolding[1] AND WORD#16#00
 (* link error per controller *)
 axSlaveError[0] := MFC_H2.xError;
 axSlaveError[1] := MFC_CH4.xError;
-axSlaveError[2] := MFC_O2.xError;
-axSlaveError[3] := MFC_N2.xError;
+axSlaveError[2] := MFC_N2.xError;
+axSlaveError[3] := MFC_O2.xError;
 axSlaveError[4] := MFC_Ar.xError;
 axSlaveError[5] := MFC_H22.xError;
 
