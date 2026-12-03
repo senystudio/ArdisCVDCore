@@ -60,8 +60,8 @@ namespace ArdisCVDCore
 
         void updComboBox()
         {
-            Directory.CreateDirectory(RecipeEditor.RecipeFolder);
-            foreach (string filename in Directory.GetFiles(RecipeEditor.RecipeFolder, "*.xml"))
+            Directory.CreateDirectory(MainForm.RecipeFolder);
+            foreach (string filename in Directory.GetFiles(MainForm.RecipeFolder, "*.xml"))
                 comboBox1.Items.Add(new RecipeItem(filename, true));
             comboBox1.Items.Add(BrowseItem);
         }
@@ -120,14 +120,14 @@ namespace ArdisCVDCore
         void BrowseForRecipe()
         {
             string picked = null;
-            Directory.CreateDirectory(RecipeEditor.RecipeFolder);
+            Directory.CreateDirectory(MainForm.RecipeFolder);
             using (OpenFileDialog dialog = new OpenFileDialog
             {
                 Filter = "xml files (*.xml)|*.xml",
                 Title = "Open a recipe",
                 InitialDirectory = lastItem != null
                     ? Path.GetDirectoryName(lastItem.FullPath)
-                    : RecipeEditor.RecipeFolder
+                    : MainForm.RecipeFolder
             })
             {
                 if (dialog.ShowDialog(this) == DialogResult.OK)

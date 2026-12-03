@@ -84,6 +84,8 @@ namespace ArdisCVDCore
                 _canvas.Controls.Add(control);
             }
 
+            BuildRecipeEditorView(content.Location);
+
             Size design = content.Size;
             _canvas.Size = design;
 
@@ -122,6 +124,7 @@ namespace ArdisCVDCore
             _scaler = new SchemeScaler(_canvas, design);
             _scaler.SetCenterColumn(Gas_groupBox.Right, Microwave_groupBox.Left);
             RegisterFitText(TurboVacPump, ForeVacPump, Water_Btn);
+            RegisterFitText(_edForeVac, _edTurbo, _edWater);
 
             Theme.Apply(this);
             Theme.Changed += (s, e) =>
@@ -276,7 +279,7 @@ namespace ArdisCVDCore
             _fullScreen = fullScreen;
             _fullScreenMenu.Checked = fullScreen;
             _minimizeMenu.Visible = fullScreen;
-            _closeMenu.Visible = fullScreen;
+            _closeMenu.Visible = fullScreen && !_editorMode;
 
             WindowState = FormWindowState.Normal;
             FormBorderStyle = fullScreen ? FormBorderStyle.None : FormBorderStyle.Sizable;
@@ -292,7 +295,7 @@ namespace ArdisCVDCore
             if (area.Width <= 0 || area.Height <= 0)
                 return;
 
-            if (_trendDock.HasTrends)
+            if (_trendDock.HasTrends && !_editorMode)
             {
                 int width = (int)(area.Width * _trendShare);
                 _trendDock.Bounds = new Rectangle(area.Right - width, area.Top, width, area.Height);
@@ -474,6 +477,7 @@ namespace ArdisCVDCore
             menuStrip1.Renderer = new ToolbarRenderer(_closeMenu, Res.Glyph('\uE8BB', Color.White, WindowGlyphSize));
 
             SizeWindowButtons();
+            AddEditorToolbarButton();
         }
 
         private void SizeWindowButtons()

@@ -142,7 +142,7 @@ namespace ArdisCVDCore
                 return;
             }
 
-            RecipeEditor.AppExiting = true;
+            SaveEditorOnAppExit();
             CloseOtherWindows();
 
             SuperCycle.Stop();
@@ -362,7 +362,7 @@ namespace ArdisCVDCore
         private void Valves_Click(object sender, EventArgs e)
         {
             PictureBox box = sender as PictureBox;
-            if (box == null)
+            if (box == null || EditorValveClick(box))
                 return;
 
             bool wanted = !IsShownOpen(box);
@@ -432,6 +432,12 @@ namespace ArdisCVDCore
 
         private void CloseAllValves_Click(object sender, EventArgs e)
         {
+            if (_editorMode)
+            {
+                CloseEditorValves();
+                return;
+            }
+
             for (int i = 0; i < PLC210GasValveClient.ValveCount; i++)
                 PLC210GasValveClient.RequestValve(i, false);
 
@@ -442,8 +448,9 @@ namespace ArdisCVDCore
         private void UpdateValves()
         {
             PLC210GasValveClient.State gasValves = PLC210GasValveClient.GetState();
-            for (int i = 0; i < _gasValveBox.Length; i++)
-                ShowValve(_gasValveBox[i], gasValves.Connected && gasValves.ValveOn[i]);
+            if (!_editorMode)
+                for (int i = 0; i < _gasValveBox.Length; i++)
+                    ShowValve(_gasValveBox[i], gasValves.Connected && gasValves.ValveOn[i]);
 
             if (gasValves.Connected)
             {
@@ -452,6 +459,9 @@ namespace ArdisCVDCore
                 if (previousMask >= 0 && previousMask != _gasValveMask)
                     UpdateChamberGasFlow();
             }
+
+            if (_editorMode)
+                return;
 
             PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
             for (int i = 0; i < _vacuumValveBox.Length; i++)
@@ -628,7 +638,7 @@ namespace ArdisCVDCore
                 ? state.ReflectedKw.ToString("F2", CultureInfo.InvariantCulture)
                 : "---";
 
-            MWReconnect.Visible = !generatorAlive;
+            MWReconnect.Visible = !generatorAlive && !_editorMode;
 
             StartMW.BackColor = generatorAlive && state.PreheatOn ? Res.OnGreen : Theme.Current.ButtonBack;
             button1.BackColor = generatorAlive && state.MicrowaveOn ? Res.OnGreen : Theme.Current.ButtonBack;
@@ -659,7 +669,7 @@ namespace ArdisCVDCore
                 filledSeconds = 0;
             }
 
-            PreheatBar.Visible = generatorAlive;
+            PreheatBar.Visible = generatorAlive && !_editorMode;
             if (shownSeconds != _preheatBarShownSeconds || filledSeconds != _preheatBarFilledSeconds)
             {
                 _preheatBarShownSeconds = shownSeconds;
@@ -1369,9 +1379,9 @@ namespace ArdisCVDCore
 
         private void ApplyManualRunGate()
         {
-            Gas_groupBox.Enabled = _manualRunActive;
-            Microwave_groupBox.Enabled = _manualRunActive;
-            Vacuum_groupBox.Enabled = _manualRunActive;
+            Gas_groupBox.Enabled = _manualRunActive || _editorMode;
+            Microwave_groupBox.Enabled = _manualRunActive || _editorMode;
+            Vacuum_groupBox.Enabled = _manualRunActive || _editorMode;
 
             Water_Btn.Enabled = _manualRunActive;
 
@@ -1382,6 +1392,8 @@ namespace ArdisCVDCore
             RecipeOpen.Enabled = !_autoActive && !_manualRunActive;
             if (_openRecipeMenu != null)
                 _openRecipeMenu.Enabled = RecipeOpen.Enabled;
+            if (_recipeEditorMenu != null)
+                _recipeEditorMenu.Enabled = !_autoActive && !_manualRunActive;
             StepPrevious.Enabled = _autoActive;
             StepNext.Enabled = _autoActive;
         }
@@ -1458,6 +1470,8 @@ namespace ArdisCVDCore
 
             ShowStopwatchIcon(false);
             SetIcon(SWErase, '\uE74D', 16, "Erase stopwatch", "Erase");
+
+            SetupEditorIcons();
         }
 
         private void ShowRecipeRunIcon(bool running)

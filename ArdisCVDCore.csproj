@@ -118,16 +118,13 @@
     <Compile Include="MainForm.Layout.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="MainForm.Editor.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="SchemeScaler.cs" />
     <Compile Include="Theme.cs" />
     <Compile Include="ThemeForm.cs">
       <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="RecipeEditor.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="RecipeEditor.Designer.cs">
-      <DependentUpon>RecipeEditor.cs</DependentUpon>
     </Compile>
     <Compile Include="RecipeSelector.cs">
       <SubType>Form</SubType>

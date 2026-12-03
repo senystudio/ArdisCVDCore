@@ -486,7 +486,7 @@
             this.Vacuum_groupBox.Margin = new System.Windows.Forms.Padding(2);
             this.Vacuum_groupBox.Name = "Vacuum_groupBox";
             this.Vacuum_groupBox.Padding = new System.Windows.Forms.Padding(2);
-            this.Vacuum_groupBox.Size = new System.Drawing.Size(381, 287);
+            this.Vacuum_groupBox.Size = new System.Drawing.Size(381, 266);
             this.Vacuum_groupBox.TabIndex = 364;
             this.Vacuum_groupBox.TabStop = false;
             this.Vacuum_groupBox.Text = "     Vacuum Section";
@@ -688,7 +688,7 @@
             // 
             this.ForeVacPump.BackColor = System.Drawing.Color.LightSalmon;
             this.ForeVacPump.Enabled = false;
-            this.ForeVacPump.Location = new System.Drawing.Point(289, 227);
+            this.ForeVacPump.Location = new System.Drawing.Point(289, 209);
             this.ForeVacPump.Margin = new System.Windows.Forms.Padding(2);
             this.ForeVacPump.Name = "ForeVacPump";
             this.ForeVacPump.Size = new System.Drawing.Size(72, 25);
@@ -752,7 +752,7 @@
             // pictureBox39
             // 
             this.pictureBox39.BackColor = System.Drawing.Color.Black;
-            this.pictureBox39.Location = new System.Drawing.Point(273, 240);
+            this.pictureBox39.Location = new System.Drawing.Point(273, 222);
             this.pictureBox39.Name = "pictureBox39";
             this.pictureBox39.Size = new System.Drawing.Size(99, 2);
             this.pictureBox39.TabIndex = 406;
@@ -931,7 +931,7 @@
             this.label4.AutoSize = true;
             this.label4.BackColor = System.Drawing.Color.Transparent;
             this.label4.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label4.Location = new System.Drawing.Point(327, 254);
+            this.label4.Location = new System.Drawing.Point(327, 236);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(51, 15);
             this.label4.TabIndex = 371;
@@ -990,7 +990,7 @@
             this.pictureBox24.BackColor = System.Drawing.Color.Black;
             this.pictureBox24.Location = new System.Drawing.Point(271, 39);
             this.pictureBox24.Name = "pictureBox24";
-            this.pictureBox24.Size = new System.Drawing.Size(2, 202);
+            this.pictureBox24.Size = new System.Drawing.Size(2, 184);
             this.pictureBox24.TabIndex = 354;
             this.pictureBox24.TabStop = false;
             // 
@@ -1704,11 +1704,11 @@
             this.AutoMode_groupBox.Controls.Add(this.groupBox6);
             this.AutoMode_groupBox.Controls.Add(this.groupBox7);
             this.AutoMode_groupBox.Controls.Add(this.AutomaticRun);
-            this.AutoMode_groupBox.Location = new System.Drawing.Point(755, 569);
+            this.AutoMode_groupBox.Location = new System.Drawing.Point(755, 545);
             this.AutoMode_groupBox.Margin = new System.Windows.Forms.Padding(2);
             this.AutoMode_groupBox.Name = "AutoMode_groupBox";
             this.AutoMode_groupBox.Padding = new System.Windows.Forms.Padding(2);
-            this.AutoMode_groupBox.Size = new System.Drawing.Size(381, 189);
+            this.AutoMode_groupBox.Size = new System.Drawing.Size(381, 213);
             this.AutoMode_groupBox.TabIndex = 392;
             this.AutoMode_groupBox.TabStop = false;
             this.AutoMode_groupBox.Text = "Automatic Mode";
@@ -1716,7 +1716,7 @@
             // AutomaticPause
             // 
             this.AutomaticPause.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.AutomaticPause.Location = new System.Drawing.Point(315, 20);
+            this.AutomaticPause.Location = new System.Drawing.Point(315, 23);
             this.AutomaticPause.Margin = new System.Windows.Forms.Padding(2);
             this.AutomaticPause.Name = "AutomaticPause";
             this.AutomaticPause.Size = new System.Drawing.Size(28, 28);
@@ -1728,7 +1728,7 @@
             // RecipeOpen
             // 
             this.RecipeOpen.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.RecipeOpen.Location = new System.Drawing.Point(347, 20);
+            this.RecipeOpen.Location = new System.Drawing.Point(347, 23);
             this.RecipeOpen.Margin = new System.Windows.Forms.Padding(2);
             this.RecipeOpen.Name = "RecipeOpen";
             this.RecipeOpen.Size = new System.Drawing.Size(28, 28);
@@ -1740,7 +1740,7 @@
             // StepPrevious
             // 
             this.StepPrevious.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.StepPrevious.Location = new System.Drawing.Point(172, 145);
+            this.StepPrevious.Location = new System.Drawing.Point(172, 169);
             this.StepPrevious.Margin = new System.Windows.Forms.Padding(2);
             this.StepPrevious.Name = "StepPrevious";
             this.StepPrevious.Size = new System.Drawing.Size(98, 30);
@@ -1752,7 +1752,7 @@
             // StepNext
             // 
             this.StepNext.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.StepNext.Location = new System.Drawing.Point(274, 145);
+            this.StepNext.Location = new System.Drawing.Point(274, 169);
             this.StepNext.Margin = new System.Windows.Forms.Padding(2);
             this.StepNext.Name = "StepNext";
             this.StepNext.Size = new System.Drawing.Size(98, 30);
@@ -1765,7 +1765,7 @@
             // 
             this.groupBox12.Controls.Add(this.TimeStepDuration);
             this.groupBox12.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox12.Location = new System.Drawing.Point(62, 138);
+            this.groupBox12.Location = new System.Drawing.Point(62, 162);
             this.groupBox12.Name = "groupBox12";
             this.groupBox12.Size = new System.Drawing.Size(99, 36);
             this.groupBox12.TabIndex = 5;
@@ -1787,7 +1787,7 @@
             this.groupBox11.BackColor = System.Drawing.SystemColors.ControlLight;
             this.groupBox11.Controls.Add(this.CurrentStepName);
             this.groupBox11.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox11.Location = new System.Drawing.Point(6, 52);
+            this.groupBox11.Location = new System.Drawing.Point(6, 62);
             this.groupBox11.Name = "groupBox11";
             this.groupBox11.Size = new System.Drawing.Size(208, 34);
             this.groupBox11.TabIndex = 4;
@@ -1808,7 +1808,7 @@
             // 
             this.groupBox10.Controls.Add(this.RecipeTotalTime);
             this.groupBox10.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox10.Location = new System.Drawing.Point(222, 51);
+            this.groupBox10.Location = new System.Drawing.Point(222, 61);
             this.groupBox10.Name = "groupBox10";
             this.groupBox10.Size = new System.Drawing.Size(153, 34);
             this.groupBox10.TabIndex = 3;
@@ -1829,7 +1829,7 @@
             // 
             this.groupBox9.Controls.Add(this.StepQuntity);
             this.groupBox9.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox9.Location = new System.Drawing.Point(6, 138);
+            this.groupBox9.Location = new System.Drawing.Point(6, 162);
             this.groupBox9.Name = "groupBox9";
             this.groupBox9.Size = new System.Drawing.Size(52, 36);
             this.groupBox9.TabIndex = 2;
@@ -1850,7 +1850,7 @@
             // 
             this.groupBox8.Controls.Add(this.RecipeName);
             this.groupBox8.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox8.Location = new System.Drawing.Point(6, 14);
+            this.groupBox8.Location = new System.Drawing.Point(6, 17);
             this.groupBox8.Name = "groupBox8";
             this.groupBox8.Size = new System.Drawing.Size(272, 34);
             this.groupBox8.TabIndex = 1;
@@ -1871,7 +1871,7 @@
             // 
             this.groupBox5.Controls.Add(this.TimeEndStepValue);
             this.groupBox5.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox5.Location = new System.Drawing.Point(115, 95);
+            this.groupBox5.Location = new System.Drawing.Point(115, 112);
             this.groupBox5.Name = "groupBox5";
             this.groupBox5.Size = new System.Drawing.Size(128, 36);
             this.groupBox5.TabIndex = 6;
@@ -1892,7 +1892,7 @@
             // 
             this.groupBox6.Controls.Add(this.TimeEndRecipeValue);
             this.groupBox6.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox6.Location = new System.Drawing.Point(243, 95);
+            this.groupBox6.Location = new System.Drawing.Point(243, 112);
             this.groupBox6.Name = "groupBox6";
             this.groupBox6.Size = new System.Drawing.Size(132, 36);
             this.groupBox6.TabIndex = 8;
@@ -1913,7 +1913,7 @@
             // 
             this.groupBox7.Controls.Add(this.AutoStartTimeValue);
             this.groupBox7.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.groupBox7.Location = new System.Drawing.Point(5, 95);
+            this.groupBox7.Location = new System.Drawing.Point(5, 112);
             this.groupBox7.Name = "groupBox7";
             this.groupBox7.Size = new System.Drawing.Size(110, 36);
             this.groupBox7.TabIndex = 7;
@@ -1933,7 +1933,7 @@
             // AutomaticRun
             // 
             this.AutomaticRun.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.AutomaticRun.Location = new System.Drawing.Point(283, 20);
+            this.AutomaticRun.Location = new System.Drawing.Point(283, 23);
             this.AutomaticRun.Margin = new System.Windows.Forms.Padding(2);
             this.AutomaticRun.Name = "AutomaticRun";
             this.AutomaticRun.Size = new System.Drawing.Size(28, 28);
@@ -1968,11 +1968,11 @@
             this.Time_groupBox.Controls.Add(this.groupBox14);
             this.Time_groupBox.Controls.Add(this.groupBox18);
             this.Time_groupBox.Controls.Add(this.groupBox19);
-            this.Time_groupBox.Location = new System.Drawing.Point(755, 513);
+            this.Time_groupBox.Location = new System.Drawing.Point(755, 492);
             this.Time_groupBox.Margin = new System.Windows.Forms.Padding(2);
             this.Time_groupBox.Name = "Time_groupBox";
             this.Time_groupBox.Padding = new System.Windows.Forms.Padding(2);
-            this.Time_groupBox.Size = new System.Drawing.Size(381, 54);
+            this.Time_groupBox.Size = new System.Drawing.Size(381, 52);
             this.Time_groupBox.TabIndex = 361;
             this.Time_groupBox.TabStop = false;
             this.Time_groupBox.Text = "Time Section";
@@ -1982,7 +1982,7 @@
             this.groupBox4.Controls.Add(this.CurrentTimeValue);
             this.groupBox4.Location = new System.Drawing.Point(75, 16);
             this.groupBox4.Name = "groupBox4";
-            this.groupBox4.Size = new System.Drawing.Size(75, 34);
+            this.groupBox4.Size = new System.Drawing.Size(75, 33);
             this.groupBox4.TabIndex = 1;
             this.groupBox4.TabStop = false;
             this.groupBox4.Text = "Current Time";
@@ -1992,7 +1992,7 @@
             this.groupBox18.Controls.Add(this.DurationValue);
             this.groupBox18.Location = new System.Drawing.Point(154, 16);
             this.groupBox18.Name = "groupBox18";
-            this.groupBox18.Size = new System.Drawing.Size(81, 34);
+            this.groupBox18.Size = new System.Drawing.Size(81, 33);
             this.groupBox18.TabIndex = 2;
             this.groupBox18.TabStop = false;
             this.groupBox18.Text = "Duration";
@@ -2012,7 +2012,7 @@
             this.groupBox19.Controls.Add(this.StartTimeValue);
             this.groupBox19.Location = new System.Drawing.Point(5, 16);
             this.groupBox19.Name = "groupBox19";
-            this.groupBox19.Size = new System.Drawing.Size(66, 34);
+            this.groupBox19.Size = new System.Drawing.Size(66, 33);
             this.groupBox19.TabIndex = 0;
             this.groupBox19.TabStop = false;
             this.groupBox19.Text = "Start Time";

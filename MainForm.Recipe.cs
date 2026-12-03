@@ -11,6 +11,12 @@ namespace ArdisCVDCore
     public partial class MainForm
     {
         internal const decimal MaxRecipeChamberTorr = 500;
+        private const string RecipeFolderName = "recipes";
+
+        internal static string RecipeFolder
+        {
+            get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, RecipeFolderName); }
+        }
         private const int PreviousStepWindowSeconds = 3;
 
         private static readonly bool[] VacuumValveFitted = { true, true, false, true, true, true, true, false };
@@ -32,14 +38,15 @@ namespace ArdisCVDCore
         private StepItemData _autoStep;
         private StepItemData _autoPreviousStep;
         private string _autoWaiting;
-        private RecipeEditor _recipeEditor;
         private ToolStripMenuItem _openRecipeMenu;
 
         private void AddRecipeEditorMenu()
         {
             ToolStripMenuItem item = new ToolStripMenuItem("Recipe Editor");
             Theme.Glyph(item, '', 20);
-            item.Click += (s, e) => _recipeEditor = ShowSingleton(_recipeEditor);
+            item.Click += (s, e) => EnterRecipeEditor();
+            item.Enabled = !_autoActive && !_manualRunActive;
+            _recipeEditorMenu = item;
 
             int exitIndex = fileToolStripMenuItem.DropDownItems.IndexOf(ExitToolMenu);
             if (exitIndex < 0)
@@ -52,9 +59,10 @@ namespace ArdisCVDCore
             Theme.Glyph(_openRecipeMenu, '\uE838', 20);
             _openRecipeMenu.Click += RecipeOpen_Click;
             _openRecipeMenu.Enabled = !_autoActive && !_manualRunActive;
-            RecipeEditor.RecipeSaved += RecipeEditor_RecipeSaved;
             fileToolStripMenuItem.DropDownItems.Insert(0, new ToolStripSeparator());
             fileToolStripMenuItem.DropDownItems.Insert(0, _openRecipeMenu);
+
+            AddEditorMenus();
         }
 
         private void RecipeOpen_Click(object sender, EventArgs e)
@@ -73,7 +81,7 @@ namespace ArdisCVDCore
             if (string.IsNullOrEmpty(path) || !path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
                 return;
 
-            LoadRecipe(Path.Combine(RecipeEditor.RecipeFolder, path), true);
+            LoadRecipe(Path.Combine(RecipeFolder, path), true);
         }
 
         private bool LoadRecipe(string fullPath, bool showErrors)
@@ -115,11 +123,11 @@ namespace ArdisCVDCore
             return true;
         }
 
-        private void RecipeEditor_RecipeSaved(string fullPath)
+        private void RecipeFileSaved(string fullPath)
         {
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<string>(RecipeEditor_RecipeSaved), fullPath);
+                BeginInvoke(new Action<string>(RecipeFileSaved), fullPath);
                 return;
             }
 
