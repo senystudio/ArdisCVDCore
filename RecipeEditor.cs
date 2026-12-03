@@ -12,6 +12,7 @@ namespace ArdisCVDCore
     {
         public const string RecipeFolderName = "recipes";
         public static bool AppExiting;
+        public static event Action<string> RecipeSaved;
 
         public List<StepItemData> StepArray = new List<StepItemData>();
         static public StepItemData Step = new StepItemData();
@@ -52,7 +53,19 @@ namespace ArdisCVDCore
             Seconds_Spinner.CarryTo = Minutes_Spinner;
             Minutes_Spinner.CarryTo = HourTextBox;
             AdaptToMachine();
+            BindMenuIcons();
             Theme.Apply(this);
+        }
+
+        private void BindMenuIcons()
+        {
+            const int size = 20;
+            fileToolStripMenuItem.DropDown.ImageScalingSize = new Size(size, size);
+            Theme.Glyph(newToolStripMenuItem, '\uE8A5', size);
+            Theme.Glyph(loadToolStripMenuItem, '\uE838', size);
+            Theme.Glyph(saveToolStripMenuItem, '\uE74E', size);
+            Theme.Glyph(saveAsToolStripMenuItem, '\uE792', size);
+            Theme.Glyph(exitToolStripMenuItem, '\uF3B1', size);
         }
 
         private void AdaptToMachine()
@@ -386,9 +399,12 @@ namespace ArdisCVDCore
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            MessageBox.Show(sFileName + " is Saved");
             savedXml = DataSerializer.ToXml(StepArray);
             UpdateTitle();
+            Action<string> saved = RecipeSaved;
+            if (saved != null)
+                saved(fname);
+            MessageBox.Show(sFileName + " is Saved");
             return true;
         }
 

@@ -16,6 +16,7 @@ namespace ArdisCVDCore
         private static readonly bool[] VacuumValveFitted = { true, true, false, true, true, true, true, false };
 
         private List<StepItemData> _recipe;
+        private string _recipePath;
         private TimeSpan _recipeSpan;
         private bool _autoActive;
         private bool _autoPaused;
@@ -51,6 +52,7 @@ namespace ArdisCVDCore
             Theme.Glyph(_openRecipeMenu, '\uE838', 20);
             _openRecipeMenu.Click += RecipeOpen_Click;
             _openRecipeMenu.Enabled = !_autoActive && !_manualRunActive;
+            RecipeEditor.RecipeSaved += RecipeEditor_RecipeSaved;
             fileToolStripMenuItem.DropDownItems.Insert(0, new ToolStripSeparator());
             fileToolStripMenuItem.DropDownItems.Insert(0, _openRecipeMenu);
         }
@@ -71,38 +73,72 @@ namespace ArdisCVDCore
             if (string.IsNullOrEmpty(path) || !path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
                 return;
 
+            LoadRecipe(Path.Combine(RecipeEditor.RecipeFolder, path), true);
+        }
+
+        private bool LoadRecipe(string fullPath, bool showErrors)
+        {
             List<StepItemData> loaded;
             try
             {
                 Cursor.Current = Cursors.WaitCursor;
-                loaded = (List<StepItemData>)DataSerializer.Deserialization(
-                    Path.Combine(RecipeEditor.RecipeFolder, path));
+                loaded = (List<StepItemData>)DataSerializer.Deserialization(fullPath);
             }
             catch (Exception ex)
             {
                 Cursor.Current = Cursors.Default;
-                MessageBox.Show(this, "Can't read the recipe:\r\n\r\n" + ex.Message, "Automatic Mode",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                if (showErrors)
+                    MessageBox.Show(this, "Can't read the recipe:\r\n\r\n" + ex.Message, "Automatic Mode",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
             Cursor.Current = Cursors.Default;
 
             string problem = DescribeRecipeProblem(loaded);
             if (problem != null)
             {
-                MessageBox.Show(this, "This recipe can't run on this machine:\r\n\r\n" + problem,
-                    "Automatic Mode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                if (showErrors)
+                    MessageBox.Show(this, "This recipe can't run on this machine:\r\n\r\n" + problem,
+                        "Automatic Mode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
 
             _recipe = loaded;
+            _recipePath = fullPath;
             _recipeSpan = TimeSpan.Zero;
             foreach (StepItemData step in _recipe)
                 _recipeSpan += StepSpan(step);
 
             StepQuntity.Text = _recipe.Count.ToString(CultureInfo.InvariantCulture);
             RecipeTotalTime.Text = _recipeSpan.ToString(@"dd\.hh\:mm\:ss", CultureInfo.InvariantCulture);
-            RecipeName.Text = Path.GetFileNameWithoutExtension(path);
+            RecipeName.Text = Path.GetFileNameWithoutExtension(fullPath);
+            return true;
+        }
+
+        private void RecipeEditor_RecipeSaved(string fullPath)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<string>(RecipeEditor_RecipeSaved), fullPath);
+                return;
+            }
+
+            if (_autoActive || _recipePath == null || !SameRecipeFile(fullPath, _recipePath))
+                return;
+
+            LoadRecipe(_recipePath, false);
+        }
+
+        private static bool SameRecipeFile(string a, string b)
+        {
+            try
+            {
+                return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static string DescribeRecipeProblem(List<StepItemData> recipe)
@@ -298,6 +334,9 @@ namespace ArdisCVDCore
             }
 
             if (_manualRunActive)
+                return;
+
+            if (_recipePath != null && !LoadRecipe(_recipePath, true))
                 return;
 
             if (!SystemStatus.PlcConnected())
