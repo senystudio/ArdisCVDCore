@@ -26,6 +26,7 @@ namespace ArdisCVDCore
         public Color ValueText { get; set; }
         public Color InputBack { get; set; }
         public Color InputText { get; set; }
+        public Color ListBack { get; set; }
         public Color ButtonBack { get; set; }
         public Color ButtonHover { get; set; }
         public Color ButtonPressed { get; set; }
@@ -100,10 +101,11 @@ namespace ArdisCVDCore
             Border = Color.FromArgb(160, 164, 170),
             Text = Color.FromArgb(28, 30, 33),
             Title = Color.FromArgb(28, 30, 33),
-            ValueBack = Color.White,
-            ValueText = Color.FromArgb(16, 16, 16),
-            InputBack = Color.FromArgb(204, 208, 214),
-            InputText = Color.FromArgb(28, 30, 33),
+            ValueBack = Color.FromArgb(204, 208, 214),
+            ValueText = Color.FromArgb(28, 30, 33),
+            InputBack = Color.White,
+            InputText = Color.FromArgb(16, 16, 16),
+            ListBack = Color.White,
             ButtonBack = Color.FromArgb(246, 247, 248),
             ButtonHover = Color.FromArgb(226, 229, 233),
             ButtonPressed = Color.FromArgb(206, 210, 216),
@@ -137,6 +139,7 @@ namespace ArdisCVDCore
             ValueText = Color.FromArgb(236, 239, 248),
             InputBack = Color.FromArgb(24, 38, 86),
             InputText = Color.FromArgb(150, 184, 255),
+            ListBack = Color.FromArgb(6, 9, 19),
             ButtonBack = Color.FromArgb(31, 40, 72),
             ButtonHover = Color.FromArgb(42, 54, 96),
             ButtonPressed = Color.FromArgb(54, 70, 124),
@@ -191,6 +194,7 @@ namespace ArdisCVDCore
             public BorderStyle Border;
             public bool Grid;
             public ChartSnapshot Chart;
+            public Palette Painted;
         }
 
         private sealed class ChartSnapshot
@@ -273,6 +277,10 @@ namespace ArdisCVDCore
                 Hook(root, snapshot);
                 Paint(root, snapshot, Current, null);
                 root.ControlAdded += (s, e) => Apply(e.Control);
+            }
+            else if (snapshot.Painted != Current)
+            {
+                Paint(root, snapshot, Current, snapshot.Painted);
             }
 
             if (root is NumericUpDown)
@@ -554,6 +562,7 @@ namespace ArdisCVDCore
 
         private static void Paint(Control control, Snapshot s, Palette p, Palette previous)
         {
+            s.Painted = p;
             switch (s.Role)
             {
                 case Role.None:
@@ -801,7 +810,7 @@ namespace ArdisCVDCore
             }
             else
             {
-                control.BackColor = p.ValueBack;
+                control.BackColor = p.ListBack;
                 control.ForeColor = p.Text;
             }
 

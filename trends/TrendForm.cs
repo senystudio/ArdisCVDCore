@@ -94,6 +94,36 @@ namespace ArdisCVDCore.trends
             return series;
         }
 
+        public bool Recording
+        {
+            get { return _timer.Enabled; }
+        }
+
+        public void StartRecording(bool clear)
+        {
+            if (clear)
+                ClearHistory();
+            _timer.Start();
+        }
+
+        public void StopRecording()
+        {
+            _timer.Stop();
+        }
+
+        private void ClearHistory()
+        {
+            foreach (Series series in chart.Series)
+                series.Points.Clear();
+
+            _tickCount = 0;
+            _leftLimit = 0;
+            _scrollBar.Enabled = false;
+            _scrollBar.Visible = false;
+            chart.ChartAreas["ChartArea1"].AxisX.Minimum = double.NaN;
+            chart.ChartAreas["ChartArea1"].AxisX.Maximum = double.NaN;
+        }
+
         protected abstract void AppendPoints(string xTime);
 
         protected void Plot(string seriesName, string xTime, double y, bool gap)
@@ -113,7 +143,6 @@ namespace ArdisCVDCore.trends
             base.OnLoad(e);
             chart.ChartAreas["ChartArea1"].AxisX.ScaleView.Zoomable = true;
             chart.ChartAreas["ChartArea1"].AxisY.ScaleView.Zoomable = true;
-            _timer.Start();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

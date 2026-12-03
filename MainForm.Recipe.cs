@@ -208,6 +208,16 @@ namespace ArdisCVDCore
             StopRecipe(choice == DialogResult.Yes, false);
         }
 
+        private static readonly Color ShutDownButtonBack = Color.FromArgb(200, 32, 32);
+
+        private static Color ContinueButtonBack()
+        {
+            Palette p = Theme.Current;
+            if (p.Classic)
+                return Color.FromArgb(210, 210, 210);
+            return p.Dark ? p.ButtonHover : p.ButtonPressed;
+        }
+
         private DialogResult AskHowToStop()
         {
             using (Form form = new Form())
@@ -220,24 +230,23 @@ namespace ArdisCVDCore
                 form.ShowInTaskbar = false;
                 form.StartPosition = FormStartPosition.CenterParent;
                 form.Font = new Font("Segoe UI", 9F);
-                form.ClientSize = new Size(440, 150);
+                form.ClientSize = new Size(440, 118);
 
                 Label text = new Label
                 {
                     AutoSize = false,
                     Location = new Point(14, 12),
-                    Size = new Size(412, 84),
+                    Size = new Size(412, 54),
                     Text = "Stop the recipe?\r\n\r\n"
-                        + "Continue Manually: everything stays as it is, Manual Run starts.\r\n"
-                        + "Shut Down: microwave and preheat off, gases to 0, all valves closed, "
-                        + "turbo pump and water off, forevacuum pump off once the turbo pump has stopped."
+                        + "Continue Manually: everything stays on, you continue in Manual Mode.\r\n"
+                        + "Shut Down: everything is switched off."
                 };
 
                 Button cancel = new Button
                 {
                     Text = "Cancel",
                     Size = new Size(130, 28),
-                    Location = new Point(296, 108),
+                    Location = new Point(296, 76),
                     DialogResult = DialogResult.Cancel,
                     TabIndex = 0
                 };
@@ -245,17 +254,23 @@ namespace ArdisCVDCore
                 {
                     Text = "Continue Manually",
                     Size = new Size(130, 28),
-                    Location = new Point(14, 108),
+                    Location = new Point(14, 76),
                     DialogResult = DialogResult.Yes,
-                    TabIndex = 1
+                    TabIndex = 1,
+                    UseVisualStyleBackColor = false,
+                    BackColor = ContinueButtonBack(),
+                    ForeColor = Theme.Current.Text
                 };
                 Button shutDown = new Button
                 {
                     Text = "Shut Down",
                     Size = new Size(130, 28),
-                    Location = new Point(155, 108),
+                    Location = new Point(155, 76),
                     DialogResult = DialogResult.No,
-                    TabIndex = 2
+                    TabIndex = 2,
+                    UseVisualStyleBackColor = false,
+                    BackColor = ShutDownButtonBack,
+                    ForeColor = Color.White
                 };
 
                 form.CancelButton = cancel;
@@ -364,6 +379,7 @@ namespace ArdisCVDCore
             _autoWaiting = null;
 
             ProcessLogger.BeginSession();
+            RestartTrends();
 
             AutoStartTimeValue.Text = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
             ShowRecipeRunIcon(true);
@@ -965,7 +981,10 @@ namespace ArdisCVDCore
             if (continueManual)
                 StartManualRun();
             else
+            {
                 ApplyManualRunGate();
+                StopHiddenTrends();
+            }
         }
 
         private void ShutDownAfterRecipe()

@@ -50,10 +50,10 @@ namespace ArdisCVDCore
         private int _preheatBarShownSeconds = PreheatSeconds;
         private int _preheatBarFilledSeconds;
 
-        private GasTrendForm _gasTrendForm;
-        private PressureTrendForm _pressureTrendForm;
-        private MWPowerTrendForm _mwPowerTrendForm;
-        private TemperatureTrendForm _temperatureTrendForm;
+        private readonly GasTrendForm _gasTrendForm = new GasTrendForm();
+        private readonly PressureTrendForm _pressureTrendForm = new PressureTrendForm();
+        private readonly MWPowerTrendForm _mwPowerTrendForm = new MWPowerTrendForm();
+        private readonly TemperatureTrendForm _temperatureTrendForm = new TemperatureTrendForm();
         private PidViewerForm _pidViewerForm;
         private StatusForm _statusForm;
         private FaultStatusForm _faultStatusForm;
@@ -1285,25 +1285,25 @@ namespace ArdisCVDCore
 
         private void GasTrendToolMenu_Click(object sender, EventArgs e)
         {
-            _gasTrendForm = ToggleTrend(_gasTrendForm);
+            ToggleTrend(_gasTrendForm);
             UpdateTrendButtons();
         }
 
         private void PressureTrendToolMenu_Click(object sender, EventArgs e)
         {
-            _pressureTrendForm = ToggleTrend(_pressureTrendForm);
+            ToggleTrend(_pressureTrendForm);
             UpdateTrendButtons();
         }
 
         private void MWPowerToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            _mwPowerTrendForm = ToggleTrend(_mwPowerTrendForm);
+            ToggleTrend(_mwPowerTrendForm);
             UpdateTrendButtons();
         }
 
         private void temperatureTrendToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            _temperatureTrendForm = ToggleTrend(_temperatureTrendForm);
+            ToggleTrend(_temperatureTrendForm);
             UpdateTrendButtons();
         }
 
@@ -1321,7 +1321,10 @@ namespace ArdisCVDCore
         private void ManualRun_Click(object sender, EventArgs e)
         {
             if (!_manualRunActive)
+            {
                 StartManualRun();
+                RestartTrends();
+            }
             else
                 StopManualRun();
         }
@@ -1355,6 +1358,7 @@ namespace ArdisCVDCore
 
             _manualRunActive = false;
             ProcessLogger.CreateLogFileEnded();
+            StopHiddenTrends();
 
             StartTimeValue.Text = IdleTime;
             DurationValue.Text = IdleDuration;

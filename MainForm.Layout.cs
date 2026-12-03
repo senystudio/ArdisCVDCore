@@ -26,6 +26,7 @@ namespace ArdisCVDCore
         private const int DWMWA_CLOAK = 13;
         private const int FitTextPaddingX = 8;
         private const int FitTextPaddingY = 2;
+        private const int FitTextFlatInset = 2;
         private const float FitTextStep = 0.25f;
         private const float FitTextMinSize = 5f;
 
@@ -92,6 +93,7 @@ namespace ArdisCVDCore
             {
                 LayoutWorkspace();
                 UpdateTrendButtons();
+                StopHiddenTrends();
             };
             _trendDock.LayoutChanged += (s, e) => SaveTrendLayout();
 
@@ -126,6 +128,7 @@ namespace ArdisCVDCore
             {
                 _splitter.BackColor = Theme.Current.Splitter;
                 UpdateTrendButtons();
+                FitButtonTexts();
             };
 
             MaximizeBox = true;
@@ -336,7 +339,10 @@ namespace ArdisCVDCore
                 return;
 
             Font font = _scaler.ScaledFont(design);
-            Size room = new Size(button.ClientSize.Width - FitTextPaddingX, button.ClientSize.Height - FitTextPaddingY);
+            int paddingX = FitTextPaddingX;
+            if (button.FlatStyle == FlatStyle.Flat)
+                paddingX += 2 * (button.FlatAppearance.BorderSize + FitTextFlatInset);
+            Size room = new Size(button.ClientSize.Width - paddingX, button.ClientSize.Height - FitTextPaddingY);
             float size = font.Size;
             while (size > FitTextMinSize && !TextFits(button.Text, font, room))
             {
@@ -556,23 +562,44 @@ namespace ArdisCVDCore
             MarkOpen(temperatureTrendToolStripMenuItem, _temperatureTrendForm);
         }
 
-        private static void MarkOpen(ToolStripMenuItem item, Form form)
+        private void MarkOpen(ToolStripMenuItem item, TrendForm form)
         {
-            bool open = form != null && !form.IsDisposed;
+            bool open = _trendDock.IsShown(form);
             item.BackColor = open ? Theme.Current.ToolbarChecked : Color.Empty;
         }
 
-        private T ToggleTrend<T>(T existing) where T : TrendForm, new()
+        private TrendForm[] AllTrends
         {
-            if (existing != null && !existing.IsDisposed)
+            get { return new TrendForm[] { _gasTrendForm, _pressureTrendForm, _mwPowerTrendForm, _temperatureTrendForm }; }
+        }
+
+        private void ToggleTrend(TrendForm form)
+        {
+            if (_trendDock.IsShown(form))
             {
-                _trendDock.CloseTrend(existing);
-                return null;
+                _trendDock.CloseTrend(form);
+                return;
             }
 
-            T created = new T();
-            _trendDock.ShowTrend(created);
-            return created;
+            if (!form.Recording)
+                form.StartRecording(true);
+            _trendDock.ShowTrend(form);
+        }
+
+        private void RestartTrends()
+        {
+            foreach (TrendForm form in AllTrends)
+                form.StartRecording(true);
+        }
+
+        private void StopHiddenTrends()
+        {
+            if (_manualRunActive || _autoActive)
+                return;
+
+            foreach (TrendForm form in AllTrends)
+                if (!_trendDock.IsShown(form))
+                    form.StopRecording();
         }
 
         private T ShowSingleton<T>(T existing) where T : Form, new()

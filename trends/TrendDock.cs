@@ -72,6 +72,7 @@ namespace ArdisCVDCore.trends
         private readonly Dictionary<string, Panel> _headers = new Dictionary<string, Panel>();
         private readonly Dictionary<string, Button> _cycleButtons = new Dictionary<string, Button>();
         private readonly Dictionary<TrendForm, Form> _floating = new Dictionary<TrendForm, Form>();
+        private readonly HashSet<TrendForm> _known = new HashSet<TrendForm>();
         private readonly List<string> _order = new List<string>();
         private readonly List<Panel> _bars = new List<Panel>();
         private readonly List<BarInfo> _barInfo = new List<BarInfo>();
@@ -104,6 +105,11 @@ namespace ArdisCVDCore.trends
         public event EventHandler LayoutChanged;
 
         public Func<Rectangle> DropZone { get; set; }
+
+        public bool IsShown(TrendForm form)
+        {
+            return form != null && (_docked.ContainsValue(form) || _floating.ContainsKey(form));
+        }
 
         public bool HasTrends
         {
@@ -150,7 +156,8 @@ namespace ArdisCVDCore.trends
             if (_docked.ContainsKey(key))
                 return;
 
-            form.Disposed += (s, e) => CloseTrend(form);
+            if (_known.Add(form))
+                form.Disposed += (s, e) => CloseTrend(form);
             AddDocked(form);
             if (!_order.Contains(key))
                 _order.Add(key);
@@ -171,6 +178,7 @@ namespace ArdisCVDCore.trends
             if (_floating.TryGetValue(form, out host))
             {
                 _floating.Remove(form);
+                host.Controls.Remove(form);
                 if (!host.IsDisposed && !host.Disposing)
                     host.Dispose();
                 OnTrendsChanged();
@@ -187,6 +195,7 @@ namespace ArdisCVDCore.trends
 
             Panel slot = _slots[key];
             RemoveDocked(key);
+            slot.Controls.Remove(form);
             slot.Dispose();
 
             Rebuild();
@@ -666,6 +675,15 @@ namespace ArdisCVDCore.trends
                 Point position = Cursor.Position;
                 if (host.Size == sizeAtStart && CurrentDropZone().Contains(position))
                     Redock(form, GraphAt(position, key));
+            };
+
+            host.FormClosed += (s, e) =>
+            {
+                if (!_floating.ContainsKey(form))
+                    return;
+                _floating.Remove(form);
+                host.Controls.Remove(form);
+                OnTrendsChanged();
             };
 
             _floating.Add(form, host);
