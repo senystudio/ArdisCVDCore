@@ -41,6 +41,7 @@ namespace ArdisCVDCore
             this.saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
             this.StepItemlistBox = new System.Windows.Forms.ListBox();
             this.InsertStepButton = new System.Windows.Forms.Button();
+            this.InsertBeforeButton = new System.Windows.Forms.Button();
             this.RenameStepButton = new System.Windows.Forms.Button();
             this.DeleteStepButton = new System.Windows.Forms.Button();
             this.NewStepName = new System.Windows.Forms.TextBox();
@@ -441,6 +442,7 @@ namespace ArdisCVDCore
             // 
             // StepItemlistBox
             // 
+            this.StepItemlistBox.AllowDrop = true;
             this.StepItemlistBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.StepItemlistBox.FormattingEnabled = true;
             this.StepItemlistBox.HorizontalScrollbar = true;
@@ -451,14 +453,31 @@ namespace ArdisCVDCore
             this.StepItemlistBox.TabIndex = 1;
             this.StepItemlistBox.SelectedValueChanged += new System.EventHandler(this.StepItemlistBox_SelectedIndexChanged);
             this.StepItemlistBox.Enter += new System.EventHandler(this.StepItemlistBox_Enter);
+            this.StepItemlistBox.DragDrop += new System.Windows.Forms.DragEventHandler(this.StepItemlistBox_DragDrop);
+            this.StepItemlistBox.DragOver += new System.Windows.Forms.DragEventHandler(this.StepItemlistBox_DragOver);
+            this.StepItemlistBox.DragLeave += new System.EventHandler(this.StepItemlistBox_DragLeave);
+            this.StepItemlistBox.MouseDown += new System.Windows.Forms.MouseEventHandler(this.StepItemlistBox_MouseDown);
+            this.StepItemlistBox.MouseMove += new System.Windows.Forms.MouseEventHandler(this.StepItemlistBox_MouseMove);
+            this.StepItemlistBox.MouseUp += new System.Windows.Forms.MouseEventHandler(this.StepItemlistBox_MouseUp);
+            // 
+            // InsertBeforeButton
+            // 
+            this.InsertBeforeButton.BackColor = System.Drawing.SystemColors.Control;
+            this.InsertBeforeButton.Location = new System.Drawing.Point(48, 458);
+            this.InsertBeforeButton.Name = "InsertBeforeButton";
+            this.InsertBeforeButton.Size = new System.Drawing.Size(202, 24);
+            this.InsertBeforeButton.TabIndex = 2;
+            this.InsertBeforeButton.Text = "Insert Step Before";
+            this.InsertBeforeButton.UseVisualStyleBackColor = false;
+            this.InsertBeforeButton.Click += new System.EventHandler(this.InsertBeforeButton_Click);
             // 
             // InsertStepButton
             // 
             this.InsertStepButton.BackColor = System.Drawing.SystemColors.Control;
-            this.InsertStepButton.Location = new System.Drawing.Point(48, 458);
+            this.InsertStepButton.Location = new System.Drawing.Point(48, 488);
             this.InsertStepButton.Name = "InsertStepButton";
             this.InsertStepButton.Size = new System.Drawing.Size(202, 24);
-            this.InsertStepButton.TabIndex = 2;
+            this.InsertStepButton.TabIndex = 3;
             this.InsertStepButton.Text = "Insert Step After";
             this.InsertStepButton.UseVisualStyleBackColor = false;
             this.InsertStepButton.Click += new System.EventHandler(this.InsertStepButton_Click);
@@ -466,10 +485,10 @@ namespace ArdisCVDCore
             // RenameStepButton
             // 
             this.RenameStepButton.BackColor = System.Drawing.SystemColors.Control;
-            this.RenameStepButton.Location = new System.Drawing.Point(48, 513);
+            this.RenameStepButton.Location = new System.Drawing.Point(48, 543);
             this.RenameStepButton.Name = "RenameStepButton";
             this.RenameStepButton.Size = new System.Drawing.Size(202, 24);
-            this.RenameStepButton.TabIndex = 4;
+            this.RenameStepButton.TabIndex = 5;
             this.RenameStepButton.Text = "Rename Step";
             this.RenameStepButton.UseVisualStyleBackColor = false;
             this.RenameStepButton.Click += new System.EventHandler(this.RenameStep_Click);
@@ -477,20 +496,20 @@ namespace ArdisCVDCore
             // DeleteStepButton
             // 
             this.DeleteStepButton.BackColor = System.Drawing.SystemColors.Control;
-            this.DeleteStepButton.Location = new System.Drawing.Point(48, 543);
+            this.DeleteStepButton.Location = new System.Drawing.Point(48, 573);
             this.DeleteStepButton.Name = "DeleteStepButton";
             this.DeleteStepButton.Size = new System.Drawing.Size(202, 24);
-            this.DeleteStepButton.TabIndex = 5;
+            this.DeleteStepButton.TabIndex = 6;
             this.DeleteStepButton.Text = "Delete Step";
             this.DeleteStepButton.UseVisualStyleBackColor = false;
             this.DeleteStepButton.Click += new System.EventHandler(this.DeleteStep_Click);
             // 
             // NewStepName
             // 
-            this.NewStepName.Location = new System.Drawing.Point(48, 488);
+            this.NewStepName.Location = new System.Drawing.Point(48, 518);
             this.NewStepName.Name = "NewStepName";
             this.NewStepName.Size = new System.Drawing.Size(202, 20);
-            this.NewStepName.TabIndex = 3;
+            this.NewStepName.TabIndex = 4;
             // 
             // Seconds_Spinner
             // 
@@ -1559,6 +1578,7 @@ namespace ArdisCVDCore
             this.StepsGroupBox.Controls.Add(this.PasteStepValues);
             this.StepsGroupBox.Controls.Add(this.CopyStepValues);
             this.StepsGroupBox.Controls.Add(this.StepItemlistBox);
+            this.StepsGroupBox.Controls.Add(this.InsertBeforeButton);
             this.StepsGroupBox.Controls.Add(this.InsertStepButton);
             this.StepsGroupBox.Controls.Add(this.NewStepName);
             this.StepsGroupBox.Controls.Add(this.RenameStepButton);
@@ -1573,7 +1593,7 @@ namespace ArdisCVDCore
             // PasteStepValues
             // 
             this.PasteStepValues.BackColor = System.Drawing.SystemColors.Control;
-            this.PasteStepValues.Location = new System.Drawing.Point(73, 608);
+            this.PasteStepValues.Location = new System.Drawing.Point(73, 638);
             this.PasteStepValues.Name = "PasteStepValues";
             this.PasteStepValues.Size = new System.Drawing.Size(155, 25);
             this.PasteStepValues.TabIndex = 211;
@@ -1584,7 +1604,7 @@ namespace ArdisCVDCore
             // CopyStepValues
             // 
             this.CopyStepValues.BackColor = System.Drawing.SystemColors.Control;
-            this.CopyStepValues.Location = new System.Drawing.Point(73, 573);
+            this.CopyStepValues.Location = new System.Drawing.Point(73, 603);
             this.CopyStepValues.Name = "CopyStepValues";
             this.CopyStepValues.Size = new System.Drawing.Size(155, 25);
             this.CopyStepValues.TabIndex = 210;
@@ -3763,6 +3783,7 @@ namespace ArdisCVDCore
         private System.Windows.Forms.SaveFileDialog saveFileDialog1;
         private System.Windows.Forms.ListBox StepItemlistBox;
         private System.Windows.Forms.Button InsertStepButton;
+        private System.Windows.Forms.Button InsertBeforeButton;
         private System.Windows.Forms.Button RenameStepButton;
         private System.Windows.Forms.Button DeleteStepButton;
         private System.Windows.Forms.TextBox NewStepName;

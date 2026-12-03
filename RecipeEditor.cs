@@ -1,6 +1,7 @@
 using ArdisCVDCore.modules_hw;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
@@ -24,6 +25,14 @@ namespace ArdisCVDCore
         bool bIsFileName;
         bool bIsCopyStepValues;
         bool bLoadingDuration;
+
+        const string InsertAfterText = "Insert Step After";
+        const string InsertBeforeText = "Insert Step Before";
+        const string InsertConfirmText = "Insert";
+
+        int dragIndex = -1;
+        Rectangle dragBox = Rectangle.Empty;
+        int dropSlot = -1;
 
         public static string RecipeFolder
         {
@@ -147,6 +156,7 @@ namespace ArdisCVDCore
             NewStepName.Enabled = false;
             StepItemlistBox.Enabled = false;
             InsertStepButton.Enabled = false;
+            InsertBeforeButton.Enabled = false;
             DeleteStepButton.Enabled = false;
             NewStepName.Enabled = false;
             RenameStepButton.Enabled = false;
@@ -174,6 +184,7 @@ namespace ArdisCVDCore
             NewStepName.Enabled = false;
             StepItemlistBox.Enabled = true;
             InsertStepButton.Enabled = true;
+            InsertBeforeButton.Enabled = true;
             DeleteStepButton.Enabled = true;
             NewStepName.Enabled = false;
             RenameStepButton.Enabled = true;
@@ -287,6 +298,7 @@ namespace ArdisCVDCore
             NewStepName.Enabled = false;
             StepItemlistBox.Enabled = true;
             InsertStepButton.Enabled = true;
+            InsertBeforeButton.Enabled = true;
             DeleteStepButton.Enabled = true;
             NewStepName.Enabled = false;
             RenameStepButton.Enabled = true;
@@ -391,36 +403,186 @@ namespace ArdisCVDCore
 
         private void InsertStepButton_Click(object sender, EventArgs e)
         {
+            InsertStep(InsertStepButton, InsertAfterText, InsertBeforeButton, 1);
+        }
+
+        private void InsertBeforeButton_Click(object sender, EventArgs e)
+        {
+            InsertStep(InsertBeforeButton, InsertBeforeText, InsertStepButton, 0);
+        }
+
+        private void InsertStep(Button button, string idleText, Button other, int offset)
+        {
             if (StepItemlistBox.SelectedIndex < 0)
             {
                 MessageBox.Show("Not selected Item");
                 return;
             }
-            if (InsertStepButton.Text != "Insert")
+            int index = StepItemlistBox.SelectedIndex + offset;
+            if (button.Text != InsertConfirmText)
             {
                 StepItemlistBox.Enabled = false;
-                InsertStepButton.Enabled = true;
+                button.Enabled = true;
+                other.Enabled = false;
                 DeleteStepButton.Enabled = false;
                 NewStepName.Enabled = true;
                 RenameStepButton.Enabled = false;
-                NewStepName.Text = (StepItemlistBox.SelectedIndex + 1).ToString() + " Step";
-                InsertStepButton.Text = "Insert";
+                NewStepName.Text = index.ToString() + " Step";
+                button.Text = InsertConfirmText;
             }
             else
             {
-                int index = StepItemlistBox.SelectedIndex;
+                string comments = StepArray[0].StepComments;
+                StepArray[0].StepComments = "";
                 Step = NewStep(NewStepName.Text);
-                StepArray.Insert(index + 1, Step);
-                StepItemlistBox.Items.Insert(index + 1, NewStepName.Text);
+                StepArray.Insert(index, Step);
+                StepArray[0].StepComments = comments;
+                StepItemlistBox.Items.Insert(index, NewStepName.Text);
 
                 StepItemlistBox.Enabled = true;
                 InsertStepButton.Enabled = true;
+                InsertBeforeButton.Enabled = true;
                 DeleteStepButton.Enabled = true;
                 RenameStepButton.Enabled = true;
                 NewStepName.Enabled = false;
-                InsertStepButton.Text = "Insert After";
+                button.Text = idleText;
                 bIsModified = true;
+                StepItemlistBox.SelectedIndex = index;
+                StepItemlistBox_SelectedIndexChanged(null, null);
             }
+        }
+
+        private void StepItemlistBox_MouseDown(object sender, MouseEventArgs e)
+        {
+            dragIndex = -1;
+            if (e.Button != MouseButtons.Left)
+                return;
+            int index = StepItemlistBox.IndexFromPoint(e.Location);
+            if (index < 0 || index >= StepItemlistBox.Items.Count)
+                return;
+            dragIndex = index;
+            Size size = SystemInformation.DragSize;
+            dragBox = new Rectangle(e.X - size.Width / 2, e.Y - size.Height / 2, size.Width, size.Height);
+        }
+
+        private void StepItemlistBox_MouseUp(object sender, MouseEventArgs e)
+        {
+            dragIndex = -1;
+        }
+
+        private void StepItemlistBox_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (dragIndex < 0 || (e.Button & MouseButtons.Left) == 0 || dragBox.Contains(e.Location))
+                return;
+            int from = dragIndex;
+            dragIndex = -1;
+            if (StepItemlistBox.Items.Count < 2)
+                return;
+            dropSlot = -1;
+            StepItemlistBox.DoDragDrop(from, DragDropEffects.Move);
+            ClearDropMarker();
+        }
+
+        private void StepItemlistBox_DragOver(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(typeof(int)))
+            {
+                e.Effect = DragDropEffects.None;
+                return;
+            }
+            e.Effect = DragDropEffects.Move;
+
+            Point p = StepItemlistBox.PointToClient(new Point(e.X, e.Y));
+            int itemHeight = StepItemlistBox.ItemHeight;
+            int topIndex = StepItemlistBox.TopIndex;
+            if (p.Y < itemHeight / 2 && StepItemlistBox.TopIndex > 0)
+                StepItemlistBox.TopIndex--;
+            else if (p.Y > StepItemlistBox.ClientSize.Height - itemHeight / 2)
+                StepItemlistBox.TopIndex++;
+
+            int slot = DropSlotFromPoint(p);
+            if (slot != dropSlot || topIndex != StepItemlistBox.TopIndex)
+            {
+                dropSlot = slot;
+                StepItemlistBox.Refresh();
+            }
+            DrawDropMarker();
+        }
+
+        private void StepItemlistBox_DragLeave(object sender, EventArgs e)
+        {
+            ClearDropMarker();
+        }
+
+        private void StepItemlistBox_DragDrop(object sender, DragEventArgs e)
+        {
+            int slot = DropSlotFromPoint(StepItemlistBox.PointToClient(new Point(e.X, e.Y)));
+            ClearDropMarker();
+            if (!e.Data.GetDataPresent(typeof(int)))
+                return;
+            MoveStep((int)e.Data.GetData(typeof(int)), slot);
+        }
+
+        private int DropSlotFromPoint(Point p)
+        {
+            int count = StepItemlistBox.Items.Count;
+            if (count == 0)
+                return 0;
+            int index = StepItemlistBox.IndexFromPoint(p);
+            if (index < 0 || index >= count)
+                return count;
+            Rectangle r = StepItemlistBox.GetItemRectangle(index);
+            return p.Y < r.Top + r.Height / 2 ? index : index + 1;
+        }
+
+        private void DrawDropMarker()
+        {
+            if (dropSlot < 0)
+                return;
+            int count = StepItemlistBox.Items.Count;
+            int y;
+            if (dropSlot < count)
+                y = StepItemlistBox.GetItemRectangle(dropSlot).Top;
+            else
+                y = StepItemlistBox.GetItemRectangle(count - 1).Bottom - 1;
+            if (y < 0 || y > StepItemlistBox.ClientSize.Height)
+                return;
+            using (Graphics g = StepItemlistBox.CreateGraphics())
+            using (Pen pen = new Pen(StepItemlistBox.ForeColor, 2))
+            {
+                g.DrawLine(pen, 0, y, StepItemlistBox.ClientSize.Width, y);
+            }
+        }
+
+        private void ClearDropMarker()
+        {
+            if (dropSlot < 0)
+                return;
+            dropSlot = -1;
+            StepItemlistBox.Invalidate();
+        }
+
+        private void MoveStep(int from, int slot)
+        {
+            int count = StepArray.Count;
+            if (from < 0 || from >= count || slot < 0 || slot > count || slot == from || slot == from + 1)
+                return;
+
+            int to = slot > from ? slot - 1 : slot;
+            string comments = StepArray[0].StepComments;
+            StepArray[0].StepComments = "";
+
+            StepItemData moved = StepArray[from];
+            StepArray.RemoveAt(from);
+            StepArray.Insert(to, moved);
+            StepArray[0].StepComments = comments;
+
+            object item = StepItemlistBox.Items[from];
+            StepItemlistBox.Items.RemoveAt(from);
+            StepItemlistBox.Items.Insert(to, item);
+            StepItemlistBox.SelectedIndex = to;
+            StepItemlistBox_SelectedIndexChanged(null, null);
+            bIsModified = true;
         }
 
         private void RenameStep_Click(object sender, EventArgs e)
@@ -434,6 +596,7 @@ namespace ArdisCVDCore
             {
                 StepItemlistBox.Enabled = false;
                 InsertStepButton.Enabled = false;
+                InsertBeforeButton.Enabled = false;
                 DeleteStepButton.Enabled = false;
                 NewStepName.Enabled = true;
                 NewStepName.Text = StepItemlistBox.SelectedItem.ToString();
@@ -448,6 +611,7 @@ namespace ArdisCVDCore
 
                 StepItemlistBox.Enabled = true;
                 InsertStepButton.Enabled = true;
+                InsertBeforeButton.Enabled = true;
                 DeleteStepButton.Enabled = true;
                 NewStepName.Enabled = false;
                 RenameStepButton.Text = "Rename Step";
