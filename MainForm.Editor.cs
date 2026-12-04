@@ -67,6 +67,7 @@ namespace ArdisCVDCore
         private ToolStripMenuItem _editorCloseButton;
         private ToolStripMenuItem _editorUndoButton;
         private ToolStripMenuItem _editorRedoButton;
+        private ToolStripSeparator[] _editorUndoSeparators;
         private readonly List<ToolStripItem> _editorFileItems = new List<ToolStripItem>();
         private readonly Dictionary<ToolStripItem, bool> _editorHiddenItems = new Dictionary<ToolStripItem, bool>();
         private readonly Dictionary<Control, bool> _editorHiddenControls = new Dictionary<Control, bool>();
@@ -785,13 +786,28 @@ namespace ArdisCVDCore
             StyleToolbarItem(_editorCloseButton, '\uE72B');
             _editorCloseButton.Click += (s, e) => ExitRecipeEditor();
             _editorCloseButton.Available = false;
-            menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(fileToolStripMenuItem) + 1, _editorCloseButton);
+            menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(fileToolStripMenuItem), _editorCloseButton);
 
             _editorUndoButton = EditorToolbarButton("Undo", '\uE7A7', Keys.Control | Keys.Z, UndoEditor);
             _editorRedoButton = EditorToolbarButton("Redo", '\uE7A6', Keys.Control | Keys.Y, RedoEditor);
-            int index = menuStrip1.Items.IndexOf(_editorCloseButton) + 1;
-            menuStrip1.Items.Insert(index, _editorRedoButton);
-            menuStrip1.Items.Insert(index, _editorUndoButton);
+            _editorUndoSeparators = new[]
+            {
+                new ToolStripSeparator { Available = false },
+                new ToolStripSeparator { Available = false }
+            };
+            int index = menuStrip1.Items.IndexOf(fileToolStripMenuItem) + 1;
+            ToolStripItem[] items = { _editorUndoSeparators[0], _editorUndoButton, _editorRedoButton, _editorUndoSeparators[1] };
+            for (int i = 0; i < items.Length; i++)
+                menuStrip1.Items.Insert(index + i, items[i]);
+        }
+
+        private void ShowEditorUndoBar(bool show)
+        {
+            _editorUndoButton.Available = show;
+            _editorRedoButton.Available = show;
+            foreach (ToolStripSeparator separator in _editorUndoSeparators)
+                separator.Available = show;
+            UpdateEditorUndoButtons();
         }
 
         private ToolStripMenuItem EditorToolbarButton(string text, char glyph, Keys keys, Action click)
@@ -824,15 +840,14 @@ namespace ArdisCVDCore
             {
                 if (item == fileToolStripMenuItem || item == aboutToolStripMenuItem || item == _minimizeMenu
                     || item == _closeMenu || item == _editorCloseButton
-                    || item == _editorUndoButton || item == _editorRedoButton)
+                    || item == _editorUndoButton || item == _editorRedoButton
+                    || Array.IndexOf(_editorUndoSeparators, item) >= 0)
                     continue;
                 _editorHiddenItems[item] = item.Available;
                 item.Available = false;
             }
             _editorCloseButton.Available = true;
-            _editorUndoButton.Available = true;
-            _editorRedoButton.Available = true;
-            UpdateEditorUndoButtons();
+            ShowEditorUndoBar(true);
 
             foreach (ToolStripItem item in fileToolStripMenuItem.DropDownItems)
             {
@@ -899,9 +914,7 @@ namespace ArdisCVDCore
                 pair.Key.Available = pair.Value;
             _editorHiddenItems.Clear();
             _editorCloseButton.Available = false;
-            _editorUndoButton.Available = false;
-            _editorRedoButton.Available = false;
-            UpdateEditorUndoButtons();
+            ShowEditorUndoBar(false);
             _closeMenu.Available = _fullScreen;
 
             foreach (Control view in _editorViews)
