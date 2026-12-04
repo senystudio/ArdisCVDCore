@@ -15,6 +15,7 @@ namespace ArdisCVDCore
         private const int EditorReflectedMax = 2000;
         private const int EditorDirectPidMax = 5000;
         private const int EditorNameCheckMs = 300;
+        private const int EditorUndoLimit = 100;
 
         private static readonly Font EditorValueFont = new Font("Microsoft Sans Serif", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
         private static readonly Font EditorLimitFont = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
@@ -51,6 +52,12 @@ namespace ArdisCVDCore
         private string _editorPath = "";
         private string _editorSavedXml = "";
         private Timer _editorNameTimer;
+        private readonly List<KeyValuePair<string, int>> _editorUndo = new List<KeyValuePair<string, int>>();
+        private readonly List<KeyValuePair<string, int>> _editorRedo = new List<KeyValuePair<string, int>>();
+        private string _editorUndoBase = "";
+        private int _editorUndoBaseIndex = -1;
+        private bool _editorUndoPending;
+        private int _editorUndoChangeIndex = -1;
 
         private int _editorDragIndex = -1;
         private Rectangle _editorDragBox = Rectangle.Empty;
@@ -58,6 +65,8 @@ namespace ArdisCVDCore
 
         private ToolStripMenuItem _recipeEditorMenu;
         private ToolStripMenuItem _editorCloseButton;
+        private ToolStripMenuItem _editorUndoButton;
+        private ToolStripMenuItem _editorRedoButton;
         private readonly List<ToolStripItem> _editorFileItems = new List<ToolStripItem>();
         private readonly Dictionary<ToolStripItem, bool> _editorHiddenItems = new Dictionary<ToolStripItem, bool>();
         private readonly Dictionary<Control, bool> _editorHiddenControls = new Dictionary<Control, bool>();
@@ -777,6 +786,31 @@ namespace ArdisCVDCore
             _editorCloseButton.Click += (s, e) => ExitRecipeEditor();
             _editorCloseButton.Available = false;
             menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(fileToolStripMenuItem) + 1, _editorCloseButton);
+
+            _editorUndoButton = EditorToolbarButton("Undo", '\uE7A7', Keys.Control | Keys.Z, UndoEditor);
+            _editorRedoButton = EditorToolbarButton("Redo", '\uE7A6', Keys.Control | Keys.Y, RedoEditor);
+            int index = menuStrip1.Items.IndexOf(_editorCloseButton) + 1;
+            menuStrip1.Items.Insert(index, _editorRedoButton);
+            menuStrip1.Items.Insert(index, _editorUndoButton);
+        }
+
+        private ToolStripMenuItem EditorToolbarButton(string text, char glyph, Keys keys, Action click)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(text)
+            {
+                ShortcutKeys = keys,
+                ShowShortcutKeys = false,
+                ToolTipText = text + " (" + new KeysConverter().ConvertToString(keys) + ")",
+                Available = false,
+                Enabled = false
+            };
+            StyleToolbarItem(item, glyph);
+            item.Click += (s, e) =>
+            {
+                if (_editorMode)
+                    click();
+            };
+            return item;
         }
 
         private void EnterRecipeEditor()
@@ -789,12 +823,16 @@ namespace ArdisCVDCore
             foreach (ToolStripItem item in menuStrip1.Items)
             {
                 if (item == fileToolStripMenuItem || item == aboutToolStripMenuItem || item == _minimizeMenu
-                    || item == _closeMenu || item == _editorCloseButton)
+                    || item == _closeMenu || item == _editorCloseButton
+                    || item == _editorUndoButton || item == _editorRedoButton)
                     continue;
                 _editorHiddenItems[item] = item.Available;
                 item.Available = false;
             }
             _editorCloseButton.Available = true;
+            _editorUndoButton.Available = true;
+            _editorRedoButton.Available = true;
+            UpdateEditorUndoButtons();
 
             foreach (ToolStripItem item in fileToolStripMenuItem.DropDownItems)
             {
@@ -861,6 +899,9 @@ namespace ArdisCVDCore
                 pair.Key.Available = pair.Value;
             _editorHiddenItems.Clear();
             _editorCloseButton.Available = false;
+            _editorUndoButton.Available = false;
+            _editorRedoButton.Available = false;
+            UpdateEditorUndoButtons();
             _closeMenu.Available = _fullScreen;
 
             foreach (Control view in _editorViews)
@@ -887,6 +928,7 @@ namespace ArdisCVDCore
             _editorPath = "";
             _editorSavedXml = DataSerializer.ToXml(_editorSteps);
             FillEditorStepList(-1);
+            ResetEditorUndo();
         }
 
         private void FillEditorStepList(int select, int length = 1)
@@ -1307,6 +1349,9 @@ namespace ArdisCVDCore
         {
             _edStepList.Invalidate();
             ShowEditorTotals();
+            _editorUndoPending = true;
+            _editorUndoChangeIndex = _editorIndex;
+            UpdateEditorUndoButtons();
 
             if (_editorNameTimer == null)
             {
@@ -1314,6 +1359,7 @@ namespace ArdisCVDCore
                 _editorNameTimer.Tick += (s, e) =>
                 {
                     _editorNameTimer.Stop();
+                    CommitEditorUndo();
                     if (_editorMode)
                         ShowEditorName();
                 };
@@ -1326,8 +1372,96 @@ namespace ArdisCVDCore
         {
             if (_editorNameTimer != null)
                 _editorNameTimer.Stop();
+            CommitEditorUndo();
             ShowEditorTotals();
             ShowEditorName();
+        }
+
+        private void ResetEditorUndo()
+        {
+            _editorUndo.Clear();
+            _editorRedo.Clear();
+            _editorUndoPending = false;
+            _editorUndoBase = DataSerializer.ToXml(_editorSteps);
+            _editorUndoBaseIndex = _editorIndex;
+            UpdateEditorUndoButtons();
+        }
+
+        private void CommitEditorUndo()
+        {
+            if (!_editorUndoPending)
+                return;
+            _editorUndoPending = false;
+
+            string xml = DataSerializer.ToXml(_editorSteps);
+            if (xml != _editorUndoBase)
+            {
+                _editorUndo.Add(new KeyValuePair<string, int>(_editorUndoBase, _editorUndoBaseIndex));
+                if (_editorUndo.Count > EditorUndoLimit)
+                    _editorUndo.RemoveAt(0);
+                _editorRedo.Clear();
+                _editorUndoBase = xml;
+            }
+            _editorUndoBaseIndex = _editorUndoChangeIndex;
+            UpdateEditorUndoButtons();
+        }
+
+        private void UndoEditor()
+        {
+            CommitEditorUndo();
+            if (_editorUndo.Count == 0)
+                return;
+
+            int show = _editorUndoBaseIndex;
+            _editorRedo.Add(new KeyValuePair<string, int>(_editorUndoBase, _editorUndoBaseIndex));
+            KeyValuePair<string, int> state = _editorUndo[_editorUndo.Count - 1];
+            _editorUndo.RemoveAt(_editorUndo.Count - 1);
+            RestoreEditorState(state, show);
+        }
+
+        private void RedoEditor()
+        {
+            CommitEditorUndo();
+            if (_editorRedo.Count == 0)
+                return;
+
+            _editorUndo.Add(new KeyValuePair<string, int>(_editorUndoBase, _editorUndoBaseIndex));
+            KeyValuePair<string, int> state = _editorRedo[_editorRedo.Count - 1];
+            _editorRedo.RemoveAt(_editorRedo.Count - 1);
+            RestoreEditorState(state, state.Value);
+        }
+
+        private void RestoreEditorState(KeyValuePair<string, int> state, int show)
+        {
+            List<StepItemData> steps;
+            try
+            {
+                steps = DataSerializer.FromXml(state.Key);
+            }
+            catch (Exception)
+            {
+                ResetEditorUndo();
+                return;
+            }
+
+            _editorSteps = steps;
+            _editorUndoBase = state.Key;
+            _editorUndoBaseIndex = state.Value;
+            _editorUndoPending = false;
+            FillEditorStepList(show);
+            UpdateEditorUndoButtons();
+        }
+
+        private void UpdateEditorUndoButtons()
+        {
+            if (_editorUndoButton == null)
+                return;
+            bool undo = _editorMode && (_editorUndo.Count > 0 || _editorUndoPending);
+            bool redo = _editorMode && _editorRedo.Count > 0 && !_editorUndoPending;
+            if (_editorUndoButton.Enabled != undo)
+                _editorUndoButton.Enabled = undo;
+            if (_editorRedoButton.Enabled != redo)
+                _editorRedoButton.Enabled = redo;
         }
 
         private void ShowEditorTotals()
@@ -1408,6 +1542,7 @@ namespace ArdisCVDCore
             _editorPath = "";
             MarkEditorSaved();
             FillEditorStepList(0);
+            ResetEditorUndo();
             _edStepList.Focus();
         }
 
@@ -1471,6 +1606,7 @@ namespace ArdisCVDCore
             _editorPath = path;
             MarkEditorSaved();
             FillEditorStepList(0);
+            ResetEditorUndo();
             return true;
         }
 

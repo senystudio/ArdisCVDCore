@@ -344,6 +344,12 @@ namespace ArdisCVDCore
                 return sw.ToString();
             }
         }
+        public static List<StepItemData> FromXml(string xml)
+        {
+            XmlSerializer deserializer = new XmlSerializer(typeof(List<StepItemData>));
+            using (StringReader reader = new StringReader(xml))
+                return (List<StepItemData>)deserializer.Deserialize(reader);
+        }
         public static void Serialization(IList<StepItemData> a_stations, string a_fileName)
         {
             XmlSerializer serializer = new XmlSerializer(typeof(List<StepItemData>));
