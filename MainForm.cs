@@ -432,12 +432,6 @@ namespace ArdisCVDCore
 
         private void CloseAllValves_Click(object sender, EventArgs e)
         {
-            if (_editorMode)
-            {
-                CloseEditorValves();
-                return;
-            }
-
             for (int i = 0; i < PLC210GasValveClient.ValveCount; i++)
                 PLC210GasValveClient.RequestValve(i, false);
 
@@ -1392,8 +1386,6 @@ namespace ArdisCVDCore
             RecipeOpen.Enabled = !_autoActive && !_manualRunActive;
             if (_openRecipeMenu != null)
                 _openRecipeMenu.Enabled = RecipeOpen.Enabled;
-            if (_recipeEditorMenu != null)
-                _recipeEditorMenu.Enabled = !_autoActive && !_manualRunActive;
             StepPrevious.Enabled = _autoActive;
             StepNext.Enabled = _autoActive;
         }

@@ -725,9 +725,9 @@ namespace ArdisCVDCore
             if (p.Classic)
             {
                 button.FlatStyle = s.Flat;
-                button.UseVisualStyleBackColor = s.VisualBack;
                 if (s.Role == Role.ButtonNeutral && neutralNow)
                     RestoreBack(button, s);
+                button.UseVisualStyleBackColor = s.VisualBack;
                 if (s.Role == Role.ButtonNeutral)
                     RestoreFore(button, s);
                 return;

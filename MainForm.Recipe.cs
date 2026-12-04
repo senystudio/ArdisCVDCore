@@ -242,9 +242,9 @@ namespace ArdisCVDCore
 
                 Label text = new Label
                 {
-                    AutoSize = false,
+                    AutoSize = true,
+                    MaximumSize = new Size(412, 0),
                     Location = new Point(14, 12),
-                    Size = new Size(412, 54),
                     Text = "Stop the recipe?\r\n\r\n"
                         + "Continue Manually: everything stays on, you continue in Manual Mode.\r\n"
                         + "Shut Down: everything is switched off."
@@ -287,6 +287,11 @@ namespace ArdisCVDCore
                 form.Controls.Add(manual);
                 form.Controls.Add(shutDown);
                 Theme.Apply(form);
+
+                int top = text.Bottom + 12;
+                foreach (Button button in new[] { manual, shutDown, cancel })
+                    button.Top = top;
+                form.ClientSize = new Size(form.ClientSize.Width, top + cancel.Height + 14);
 
                 return form.ShowDialog(this);
             }

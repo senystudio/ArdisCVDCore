@@ -279,7 +279,7 @@ namespace ArdisCVDCore
             _fullScreen = fullScreen;
             _fullScreenMenu.Checked = fullScreen;
             _minimizeMenu.Visible = fullScreen;
-            _closeMenu.Visible = fullScreen && !_editorMode;
+            _closeMenu.Visible = fullScreen;
 
             WindowState = FormWindowState.Normal;
             FormBorderStyle = fullScreen ? FormBorderStyle.None : FormBorderStyle.Sizable;
@@ -319,6 +319,7 @@ namespace ArdisCVDCore
             float scaleY = Math.Max(MinSchemeFactor, (float)area.Height / design.Height);
             _scaler.Apply(scaleX, scaleY);
             FitButtonTexts();
+            ClipEditorPipes();
 
             _canvas.Bounds = area;
         }
@@ -472,8 +473,20 @@ namespace ArdisCVDCore
 
             menuStrip1.Padding = new Padding(SchemeMargin, 0, 0, 0);
 
-            _closeMenu = AddWindowButton('\uE8BB', (s, e) => Close());
-            _minimizeMenu = AddWindowButton('\uE921', (s, e) => WindowState = FormWindowState.Minimized);
+            _closeMenu = AddWindowButton('\uE8BB', (s, e) =>
+            {
+                if (_editorMode)
+                    ExitRecipeEditor();
+                else
+                    Close();
+            });
+            _minimizeMenu = AddWindowButton('\uE921', (s, e) =>
+            {
+                if (_editorMode)
+                    ParkRecipeEditor();
+                else
+                    WindowState = FormWindowState.Minimized;
+            });
             menuStrip1.Renderer = new ToolbarRenderer(_closeMenu, Res.Glyph('\uE8BB', Color.White, WindowGlyphSize));
 
             SizeWindowButtons();

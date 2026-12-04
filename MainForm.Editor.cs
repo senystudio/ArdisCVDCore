@@ -11,7 +11,6 @@ namespace ArdisCVDCore
     public partial class MainForm
     {
         private const string EditorCaption = "Recipe Editor";
-        private const int EditorNewRecipeSteps = 10;
         private const int EditorAlarmMax = 100;
         private const int EditorReflectedMax = 2000;
         private const int EditorDirectPidMax = 5000;
@@ -27,6 +26,7 @@ namespace ArdisCVDCore
         private static readonly Font EditorArrowFont = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
 
         private static readonly int[] EditorGasTop = { 19, 88, 161, 233, 304, 378 };
+        private static readonly bool EditorGasHeadersPerRow = true;
         private static readonly int[] EditorGasDecimals = { 0, 0, 0, 2, 2, 2 };
         private static readonly string[] EditorTempNames = { "Sample", "Stage H2O", "Chamber H2O", "Internal H2O", "External H2O" };
         private static readonly int[] EditorInputNumbers = { 1, 2, 5, 6, 9, 10, 3, 4 };
@@ -39,6 +39,8 @@ namespace ArdisCVDCore
         private const int EditorTempMax = 6000;
 
         private bool _editorMode;
+        private bool _editorParked;
+        private string _gasSectionTitle = "";
         private bool _editorLoading;
         private List<StepItemData> _editorSteps = new List<StepItemData>();
         private StepItemData _editorStep;
@@ -111,6 +113,7 @@ namespace ArdisCVDCore
         private Button _edMoveDown;
         private Button _edCopy;
         private Button _edPaste;
+        private CheckBox _edCopyOnInsert;
         private Button _edDelete;
 
         private GroupBox _edRecipeGroup;
@@ -141,7 +144,7 @@ namespace ArdisCVDCore
                 groupBox1, richTextBox1, richTextBox5, StatusLabel, label3, CDAPressureTextBox, label18, pictureBox30, pictureBox40,
                 label1, HiVacPressure, HiVacPressureMbar, TurboSpeedBar,
                 TurboSpeedCaption, TurboSpeedValue, TurboTempCaption, TurboTempValue,
-                MicrowaveIncident_groupBox, StartMW, button1, button9, MWReconnect, PreheatBar
+                MicrowaveIncident_groupBox, StartMW, button1, button9, MWReconnect, PreheatBar, CloseAllValves
             };
 
             foreach (Control view in _editorViews)
@@ -168,29 +171,57 @@ namespace ArdisCVDCore
             _edGasAbortOn = new CheckBox[count];
 
             const int left = 46;
+            int shift = EditorGasHeadersPerRow ? 11 : 0;
             for (int i = 0; i < count; i++)
             {
-                GroupBox row = EditorGroup(Gas_groupBox, new Rectangle(left, EditorGasTop[i], 279, 50), normal[i].Text);
+                GroupBox row = EditorGroup(Gas_groupBox, new Rectangle(left, EditorGasTop[i] - shift, 279, 50 + shift), normal[i].Text);
                 row.Font = normal[i].Font;
+
+                if (EditorGasHeadersPerRow)
+                {
+                    EditorLabel(row, new Rectangle(6, 12, 58, 14), "Init", EditorCaptionFont, ContentAlignment.MiddleCenter);
+                    EditorLabel(row, new Rectangle(76, 12, 58, 14), "End", EditorCaptionFont, ContentAlignment.MiddleCenter);
+                    EditorLabel(row, new Rectangle(155, 12, 60, 14), "Alarm %", EditorCaptionFont, ContentAlignment.MiddleCenter);
+                    EditorLabel(row, new Rectangle(221, 12, 56, 14), "Abort %", EditorCaptionFont, ContentAlignment.MiddleCenter);
+                }
 
                 decimal max = (decimal)PLC210GasFlowClient.FullScaleSccm[i];
                 decimal step = EditorGasDecimals[i] == 0 ? 1m : 0.01m;
-                _edGasInit[i] = EditorSpinner(row, new Rectangle(6, 15, 58, 26), EditorValueFont, max, EditorGasDecimals[i], step);
-                EditorArrow(row, new Rectangle(64, 15, 12, 26));
-                _edGasEnd[i] = EditorSpinner(row, new Rectangle(76, 15, 58, 26), EditorValueFont, max, EditorGasDecimals[i], step);
-                EditorSeparator(row, new Rectangle(140, 13, 1, 30));
-                _edGasAlarmOn[i] = EditorCheck(row, new Rectangle(145, 21, 15, 15), "");
-                _edGasAlarm[i] = EditorSpinner(row, new Rectangle(161, 17, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
-                _edGasAbortOn[i] = EditorCheck(row, new Rectangle(213, 21, 15, 15), "");
-                _edGasAbort[i] = EditorSpinner(row, new Rectangle(229, 17, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
+                _edGasInit[i] = EditorSpinner(row, new Rectangle(6, 15 + shift, 58, 26), EditorValueFont, max, EditorGasDecimals[i], step);
+                EditorArrow(row, new Rectangle(64, 15 + shift, 12, 26));
+                _edGasEnd[i] = EditorSpinner(row, new Rectangle(76, 15 + shift, 58, 26), EditorValueFont, max, EditorGasDecimals[i], step);
+                EditorSeparator(row, new Rectangle(140, 13 + shift, 1, 30));
+                _edGasAlarmOn[i] = EditorCheck(row, new Rectangle(145, 21 + shift, 15, 15), "");
+                _edGasAlarm[i] = EditorSpinner(row, new Rectangle(161, 17 + shift, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
+                _edGasAbortOn[i] = EditorCheck(row, new Rectangle(213, 21 + shift, 15, 15), "");
+                _edGasAbort[i] = EditorSpinner(row, new Rectangle(229, 17 + shift, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
             }
 
-            EditorHeader(Gas_groupBox, left + 6, 58, "Init");
-            EditorHeader(Gas_groupBox, left + 76, 58, "End");
-            EditorHeader(Gas_groupBox, left + 145, 60, "Alarm %");
-            EditorHeader(Gas_groupBox, left + 213, 60, "Abort %");
+            if (!EditorGasHeadersPerRow)
+            {
+                EditorHeader(Gas_groupBox, left + 6, 58, "Init");
+                EditorHeader(Gas_groupBox, left + 76, 58, "End");
+                EditorHeader(Gas_groupBox, left + 161, 44, "Alarm %");
+                EditorHeader(Gas_groupBox, left + 229, 44, "Abort %");
+            }
 
             BuildEditorStepAlarms(left);
+        }
+
+        private void ClipEditorPipes()
+        {
+            if (_scaler == null || _edGasInit == null)
+                return;
+
+            int limit = Gas_groupBox.Left + _edGasInit[0].Parent.Left;
+            foreach (PictureBox pipe in new[] { pictureBox79, pictureBox19, pictureBox15, pictureBox80, pictureBox11 })
+            {
+                Rectangle bounds = _scaler.ScaledBounds(pipe);
+                if (_editorMode && bounds.Left < limit && bounds.Right > limit)
+                    bounds.Width = limit - bounds.Left;
+                if (pipe.Bounds != bounds)
+                    pipe.Bounds = bounds;
+            }
         }
 
         private void BuildEditorStepAlarms(int left)
@@ -280,8 +311,8 @@ namespace ArdisCVDCore
             _edChamberAlarm = EditorSpinner(chamber, new Rectangle(50, 48, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
             _edChamberAbortOn = EditorCheck(chamber, new Rectangle(98, 50, 44, 18), "Abort");
             _edChamberAbort = EditorSpinner(chamber, new Rectangle(142, 48, 44, 22), EditorLimitFont, EditorAlarmMax, 0, 1);
-            _edDirectOn = EditorCheck(chamber, new Rectangle(6, 82, 90, 18), "PID Direct");
-            _edDirect = EditorSpinner(chamber, new Rectangle(98, 80, 88, 22), EditorLimitFont, EditorDirectPidMax, 0, 5);
+            _edDirectOn = EditorCheck(chamber, new Rectangle(6, 82, 116, 18), "PID Direct Output");
+            _edDirect = EditorSpinner(chamber, new Rectangle(124, 80, 62, 22), EditorLimitFont, EditorDirectPidMax, 0, 5);
 
             _edTurbo = EditorPumpButton(Vacuum_groupBox, TurboVacPump, (s, e) => ToggleEditorOutput(step => step.HiVacPump.Enable = !step.HiVacPump.Enable));
             _edForeVac = EditorPumpButton(Vacuum_groupBox, ForeVacPump, (s, e) => ToggleEditorOutput(step => step.ForeVacPump.Enable = !step.ForeVacPump.Enable));
@@ -300,12 +331,12 @@ namespace ArdisCVDCore
 
             GroupBox reflected = EditorGroup(Microwave_groupBox, new Rectangle(194, 16, 179, 64), "Reflected Power (W)");
             reflected.Font = MicrowaveIncident_groupBox.Font;
-            EditorLabel(reflected, new Rectangle(8, 13, 75, 14), "Alarm", EditorCaptionFont, ContentAlignment.MiddleCenter);
-            EditorLabel(reflected, new Rectangle(95, 13, 75, 14), "Abort", EditorCaptionFont, ContentAlignment.MiddleCenter);
-            _edReflAlarmOn = EditorCheck(reflected, new Rectangle(8, 35, 15, 15), "");
-            _edReflAlarm = EditorSpinner(reflected, new Rectangle(25, 31, 58, 22), EditorLimitFont, EditorReflectedMax, 0, 1);
-            _edReflAbortOn = EditorCheck(reflected, new Rectangle(95, 35, 15, 15), "");
-            _edReflAbort = EditorSpinner(reflected, new Rectangle(112, 31, 58, 22), EditorLimitFont, EditorReflectedMax, 0, 1);
+            _edReflAlarm = EditorSpinner(reflected, new Rectangle(8, 29, 74, 26), EditorValueFont, EditorReflectedMax, 0, 1);
+            _edReflAbort = EditorSpinner(reflected, new Rectangle(96, 29, 74, 26), EditorValueFont, EditorReflectedMax, 0, 1);
+            _edReflAlarmOn = EditorCheck(reflected, new Rectangle(8, 12, 74, 16), "Alarm");
+            _edReflAbortOn = EditorCheck(reflected, new Rectangle(96, 12, 74, 16), "Abort");
+            CenterCheckOver(_edReflAlarmOn, _edReflAlarm);
+            CenterCheckOver(_edReflAbortOn, _edReflAbort);
 
             _edPreheat = EditorSwitch(Microwave_groupBox, new Rectangle(8, 86, 178, 26), "PREHEAT",
                 (s, e) => ToggleEditorOutput(step => step.MWPower.Preheat_Enable = !step.MWPower.Preheat_Enable));
@@ -377,22 +408,34 @@ namespace ArdisCVDCore
 
             _edInsertBefore = EditorButton(_edStepGroup, new Rectangle(6, 72, 95, 30), "Insert Before", (s, e) => InsertEditorStep(0));
             _edInsertAfter = EditorButton(_edStepGroup, new Rectangle(106, 72, 95, 30), "Insert After", (s, e) => InsertEditorStep(1));
-            _edMoveUp = EditorButton(_edStepGroup, new Rectangle(6, 108, 95, 30), "▲ Move Up", (s, e) => MoveEditorStepBy(-1));
-            _edMoveDown = EditorButton(_edStepGroup, new Rectangle(106, 108, 95, 30), "▼ Move Down", (s, e) => MoveEditorStepBy(1));
+            _edMoveUp = EditorButton(_edStepGroup, new Rectangle(6, 108, 95, 30), "Move Up", (s, e) => MoveEditorStepBy(-1));
+            _edMoveDown = EditorButton(_edStepGroup, new Rectangle(106, 108, 95, 30), "Move Down", (s, e) => MoveEditorStepBy(1));
             _edCopy = EditorButton(_edStepGroup, new Rectangle(6, 144, 95, 30), "Copy Values", (s, e) => CopyEditorStep());
             _edPaste = EditorButton(_edStepGroup, new Rectangle(106, 144, 95, 30), "Paste Values", (s, e) => PasteEditorStep());
+            _edCopyOnInsert = new CheckBox
+            {
+                AutoSize = true,
+                Location = new Point(8, 182),
+                Text = "Copy settings to new step",
+                Font = EditorButtonFont,
+                UseVisualStyleBackColor = true
+            };
+            _edStepGroup.Controls.Add(_edCopyOnInsert);
+            _edStepGroup.Layout += (s, e) => CenterCopyOnInsert();
+            _edStepGroup.SizeChanged += (s, e) => CenterCopyOnInsert();
+            _edCopyOnInsert.SizeChanged += (s, e) => CenterCopyOnInsert();
             _edDelete = EditorButton(_edStepGroup, new Rectangle(6, 224, 195, 30), "Delete Step", (s, e) => DeleteEditorStep());
         }
 
         private void BuildEditorRecipe(Point origin)
         {
             _edRecipeGroup = EditorGroup(_canvas, Shift(new Rectangle(755, 492, 381, 52), origin), "Recipe");
-            _edRecipeName = EditorLabel(_edRecipeGroup, new Rectangle(8, 19, 236, 24), "", EditorNameFont, ContentAlignment.MiddleLeft);
+            _edRecipeName = EditorLabel(_edRecipeGroup, new Rectangle(8, 19, 106, 24), "", EditorNameFont, ContentAlignment.MiddleLeft);
             _edRecipeName.AutoEllipsis = true;
-            _edNew = EditorButton(_edRecipeGroup, new Rectangle(251, 17, 28, 28), "New", (s, e) => NewEditorRecipe());
-            _edOpen = EditorButton(_edRecipeGroup, new Rectangle(283, 17, 28, 28), "Open", (s, e) => OpenEditorRecipe());
-            _edSave = EditorButton(_edRecipeGroup, new Rectangle(315, 17, 28, 28), "Save", (s, e) => SaveEditorRecipe());
-            _edSaveAs = EditorButton(_edRecipeGroup, new Rectangle(347, 17, 28, 28), "As", (s, e) => SaveEditorRecipeAs());
+            _edNew = EditorButton(_edRecipeGroup, new Rectangle(118, 17, 54, 28), "New", (s, e) => NewEditorRecipe());
+            _edOpen = EditorButton(_edRecipeGroup, new Rectangle(175, 17, 60, 28), "Open", (s, e) => OpenEditorRecipe());
+            _edSave = EditorButton(_edRecipeGroup, new Rectangle(238, 17, 58, 28), "Save", (s, e) => SaveEditorRecipe());
+            _edSaveAs = EditorButton(_edRecipeGroup, new Rectangle(299, 17, 76, 28), "Save As", (s, e) => SaveEditorRecipeAs());
 
             _edTimingGroup = EditorGroup(_canvas, Shift(new Rectangle(755, 545, 381, 213), origin), "Recipe Settings");
 
@@ -446,6 +489,10 @@ namespace ArdisCVDCore
         private GroupBox EditorGroup(Control parent, Rectangle bounds, string text)
         {
             GroupBox box = new GroupBox { Bounds = bounds, Text = text };
+            if (parent == _canvas)
+                box.BackColor = SystemColors.GradientActiveCaption;
+            else if (parent == Gas_groupBox || parent == Vacuum_groupBox || parent == Microwave_groupBox)
+                box.BackColor = SystemColors.InactiveCaption;
             if (parent == _canvas || parent == Gas_groupBox || parent == Vacuum_groupBox || parent == Microwave_groupBox)
                 AddEditorView(parent, box);
             else
@@ -589,12 +636,94 @@ namespace ArdisCVDCore
 
         private void SetupEditorIcons()
         {
-            SetIcon(_edNew, '\uE8A5', 18, "New recipe (Ctrl+N)", "New");
-            SetIcon(_edOpen, '\uE838', 18, "Open recipe (Ctrl+O)", "Open");
-            SetIcon(_edSave, '\uE74E', 18, "Save (Ctrl+S)", "Save");
-            SetIcon(_edSaveAs, '\uE792', 18, "Save As", "As");
+            RecipeIcon(_edNew, '\uE8A5', "New recipe (Ctrl+N)");
+            RecipeIcon(_edOpen, '\uE838', "Open recipe (Ctrl+O)");
+            RecipeIcon(_edSave, '\uE74E', "Save (Ctrl+S)");
+            RecipeIcon(_edSaveAs, '\uE792', "Save As");
+            _edRecipeGroup.Layout += (s, e) => LayoutRecipeButtons();
+            LayoutRecipeButtons();
+            StepIcon(_edInsertBefore, '\uE898');
+            StepIcon(_edInsertAfter, '\uE896');
+            StepIcon(_edMoveUp, '\uE74A');
+            StepIcon(_edMoveDown, '\uE74B');
+            StepIcon(_edCopy, '\uE8C8');
+            StepIcon(_edPaste, '\uE77F');
+            StepIcon(_edDelete, '\uE74D');
             PaintEditorSeparators();
             PaintEditorTabs();
+        }
+
+        private void RecipeIcon(Button button, char glyph, string tip)
+        {
+            StepIcon(button, glyph, 18);
+            _iconTips.SetToolTip(button, tip);
+        }
+
+        private static void CenterCheckOver(CheckBox check, Control under)
+        {
+            check.AutoSize = true;
+            EventHandler center = (s, e) =>
+            {
+                int left = under.Left + (under.Width - check.Width) / 2;
+                if (check.Left != left)
+                    check.Left = left;
+            };
+            check.SizeChanged += center;
+            check.LocationChanged += center;
+            under.SizeChanged += center;
+            under.LocationChanged += center;
+            center(null, EventArgs.Empty);
+        }
+
+        private void CenterCopyOnInsert()
+        {
+            int left = (_edStepGroup.ClientSize.Width - _edCopyOnInsert.Width) / 2;
+            if (_edCopyOnInsert.Left != left)
+                _edCopyOnInsert.Left = left;
+        }
+
+        private void LayoutRecipeButtons()
+        {
+            Button[] buttons = { _edNew, _edOpen, _edSave, _edSaveAs };
+            int gap = Math.Max(2, _edSaveAs.Height / 9);
+            int right = _edSaveAs.Right;
+            for (int i = buttons.Length - 1; i >= 0; i--)
+            {
+                Button button = buttons[i];
+                int image = button.Image == null ? 0 : button.Image.Width;
+                int width = image + TextRenderer.MeasureText(button.Text, button.Font).Width + button.Height * 3 / 5;
+                Rectangle bounds = new Rectangle(right - width, button.Top, width, button.Height);
+                if (button.Bounds != bounds)
+                    button.Bounds = bounds;
+                right = bounds.Left - gap;
+            }
+            int label = Math.Max(0, right - _edRecipeName.Left);
+            if (_edRecipeName.Width != label)
+                _edRecipeName.Width = label;
+        }
+
+        private static void StepIcon(Button button, char glyph, int size = 16)
+        {
+            button.TextImageRelation = TextImageRelation.ImageBeforeText;
+            button.ImageAlign = ContentAlignment.MiddleLeft;
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            Theme.Glyph(button, glyph, size);
+            CenterStepIcon(button);
+            button.SizeChanged += (s, e) => CenterStepIcon(button);
+            button.FontChanged += (s, e) => CenterStepIcon(button);
+        }
+
+        private static void CenterStepIcon(Button button)
+        {
+            if (button.Image == null)
+            {
+                button.TextAlign = ContentAlignment.MiddleCenter;
+                button.Padding = Padding.Empty;
+                return;
+            }
+            int text = TextRenderer.MeasureText(button.Text, button.Font).Width;
+            int left = (button.ClientSize.Width - button.Image.Width - text) / 2 - 3;
+            button.Padding = new Padding(Math.Max(0, left), 0, 0, 0);
         }
 
         private void AddEditorMenus()
@@ -637,7 +766,7 @@ namespace ArdisCVDCore
 
         private void EnterRecipeEditor()
         {
-            if (_editorMode || _manualRunActive || _autoActive)
+            if (_editorMode)
                 return;
 
             _editorMode = true;
@@ -645,7 +774,7 @@ namespace ArdisCVDCore
             foreach (ToolStripItem item in menuStrip1.Items)
             {
                 if (item == fileToolStripMenuItem || item == aboutToolStripMenuItem || item == _minimizeMenu
-                    || item == _editorCloseButton)
+                    || item == _closeMenu || item == _editorCloseButton)
                     continue;
                 _editorHiddenItems[item] = item.Available;
                 item.Available = false;
@@ -669,13 +798,30 @@ namespace ArdisCVDCore
             }
             foreach (Control view in _editorViews)
                 view.Visible = true;
+            _gasSectionTitle = Gas_groupBox.Text;
+            Gas_groupBox.Text = "";
 
             ApplyManualRunGate();
             LayoutWorkspace();
 
+            if (_editorParked)
+            {
+                _editorParked = false;
+                ShowEditorStep(_edStepList.SelectedIndex);
+                return;
+            }
+
             ClearEditorRecipe();
             if (_recipePath != null && File.Exists(_recipePath))
                 LoadEditorRecipe(_recipePath, false);
+        }
+
+        private void ParkRecipeEditor()
+        {
+            if (!_editorMode)
+                return;
+            LeaveRecipeEditor();
+            _editorParked = true;
         }
 
         private bool ExitRecipeEditor()
@@ -685,6 +831,13 @@ namespace ArdisCVDCore
             if (!ConfirmEditorDiscard("closing the editor"))
                 return false;
 
+            LeaveRecipeEditor();
+            ClearEditorRecipe();
+            return true;
+        }
+
+        private void LeaveRecipeEditor()
+        {
             _editorMode = false;
 
             foreach (ToolStripItem item in _editorFileItems)
@@ -697,11 +850,10 @@ namespace ArdisCVDCore
 
             foreach (Control view in _editorViews)
                 view.Visible = false;
+            Gas_groupBox.Text = _gasSectionTitle;
             foreach (KeyValuePair<Control, bool> pair in _editorHiddenControls)
                 pair.Key.Visible = pair.Value;
             _editorHiddenControls.Clear();
-
-            ClearEditorRecipe();
 
             ApplyManualRunGate();
             LayoutWorkspace();
@@ -710,7 +862,6 @@ namespace ArdisCVDCore
             UpdatePumps();
             UpdateTurboPump();
             UpdateMicrowaveSection();
-            return true;
         }
 
         private void ClearEditorRecipe()
@@ -1024,21 +1175,6 @@ namespace ArdisCVDCore
             }
         }
 
-        private void CloseEditorValves()
-        {
-            if (_editorStep == null)
-                return;
-
-            for (int i = 0; i < _gasValveBox.Length; i++)
-                _editorStep.bDO[i] = false;
-            for (int i = 0; i < _vacuumValveBox.Length; i++)
-                if (_vacuumValveBox[i] != null)
-                    SetEditorVacuumValve(_editorStep, i, false);
-
-            ShowEditorOutputs();
-            EditorChanged();
-        }
-
         private void ShowEditorOutputs()
         {
             StepItemData step = _editorStep;
@@ -1167,9 +1303,7 @@ namespace ArdisCVDCore
             if (!ConfirmEditorDiscard("creating a new recipe"))
                 return;
 
-            List<StepItemData> steps = new List<StepItemData>();
-            for (int i = 0; i < EditorNewRecipeSteps; i++)
-                steps.Add(NewEditorStep(i.ToString(CultureInfo.InvariantCulture) + " Step"));
+            List<StepItemData> steps = new List<StepItemData> { NewEditorStep("Step") };
             steps[0].StepComments = "The recipe was created on "
                 + DateTime.Now.ToString("dd MMM yyyy HH:mm ", new CultureInfo("en-US"));
 
@@ -1309,7 +1443,7 @@ namespace ArdisCVDCore
 
         private void SaveEditorOnAppExit()
         {
-            if (!_editorMode || !IsEditorModified())
+            if (!(_editorMode || _editorParked) || !IsEditorModified())
                 return;
 
             string name = _editorPath != "" ? "\"" + Path.GetFileName(_editorPath) + "\"" : "The new recipe";
@@ -1327,7 +1461,17 @@ namespace ArdisCVDCore
             int index = selected + offset;
             string comments = _editorSteps[0].StepComments;
             _editorSteps[0].StepComments = "";
-            _editorSteps.Insert(index, NewEditorStep(index.ToString(CultureInfo.InvariantCulture) + " Step"));
+            string name = index.ToString(CultureInfo.InvariantCulture) + " Step";
+            StepItemData step;
+            if (_edCopyOnInsert.Checked)
+            {
+                step = CloneEditorStep(_editorSteps[selected]);
+                step.StepName = name;
+                step.StepComments = "";
+            }
+            else
+                step = NewEditorStep(name);
+            _editorSteps.Insert(index, step);
             _editorSteps[0].StepComments = comments;
 
             FillEditorStepList(index);
