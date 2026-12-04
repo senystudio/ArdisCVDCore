@@ -171,6 +171,20 @@ namespace ArdisCVDCore
                 if (chamberMax > (double)MaxRecipeChamberTorr)
                     problems.Add(name + ": chamber " + chamberMax.ToString("0.#", CultureInfo.InvariantCulture)
                         + " Torr is over " + MaxRecipeChamberTorr.ToString(CultureInfo.InvariantCulture) + " Torr");
+
+                if (!step.ForeVacPump.Enable)
+                {
+                    List<string> open = new List<string>();
+                    if (step.bDO[MainGasValveIndex])
+                        open.Add("GPV" + (MainGasValveIndex + 1).ToString(CultureInfo.InvariantCulture));
+                    bool[] vacuumValves = StepVacuumValves(step);
+                    for (int i = 0; i < vacuumValves.Length; i++)
+                        if (vacuumValves[i])
+                            open.Add(VacuumValveName(i));
+                    if (open.Count > 0)
+                        problems.Add(name + ": the forevacuum pump is off while " + string.Join(", ", open.ToArray())
+                            + (open.Count == 1 ? " is" : " are") + " open");
+                }
             }
 
             return problems.Count == 0 ? null : string.Join("\r\n", problems.ToArray());
@@ -616,6 +630,8 @@ namespace ArdisCVDCore
                     continue;
                 if ((i == Vpv4Index || i == Vpv5Index) && (bothVpv || VacuumPartnerOpen(vacuum, i)))
                     continue;
+                if (i == Vpv2Index && Vpv2PressureBlocker() != null)
+                    continue;
                 PLC210VacuumClient.RequestValve(i, true);
             }
 
@@ -707,6 +723,15 @@ namespace ArdisCVDCore
                 {
                     PLC210VacuumClient.RequestValve(i, true);
                 }
+            }
+
+            if (wantVacuum[Vpv2Index])
+            {
+                string vpv2 = Vpv2PressureBlocker();
+                if (vpv2 != null)
+                    waits.Add("VPV2: " + vpv2);
+                else if (!(vacuum.Connected && vacuum.ValveOn[Vpv2Index]))
+                    PLC210VacuumClient.RequestValve(Vpv2Index, true);
             }
 
             if (step.HiVacPump.Enable)

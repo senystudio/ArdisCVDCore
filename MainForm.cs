@@ -269,6 +269,7 @@ namespace ArdisCVDCore
             UpdateAlarms();
             UpdateStatusPlate();
 
+            CloseVpv2OnHighPressure();
             RecipeTick();
 
             if (ChamberPid.Committed)
@@ -401,8 +402,18 @@ namespace ArdisCVDCore
         private const int Vpv4Index = 3;
         private const int Vpv5Index = 4;
 
+        private const int Vpv2Index = 1;
+        private const double Vpv2MaxChamberPressureTorr = 10.0;
+        private const double Vpv2CloseChamberPressureTorr = 10.5;
+
         private string DescribeVacuumValveBlocker(int index)
         {
+            if (index == Vpv2Index)
+            {
+                string reason = Vpv2PressureBlocker();
+                return reason == null ? null : "VPV2 cannot be opened: " + reason + ".";
+            }
+
             int other;
             if (index == Vpv4Index)
                 other = Vpv5Index;
@@ -423,6 +434,28 @@ namespace ArdisCVDCore
                     + "The PLC has not confirmed " + otherName + " yet. If it stays closed, press Close All Valves.";
 
             return null;
+        }
+
+        private static string Vpv2PressureBlocker()
+        {
+            PLC210PidClient.State pid = PLC210PidClient.GetState();
+            if (!pid.Connected || !pid.PlcPressureAvailable)
+                return "no chamber pressure reading";
+            if (pid.PlcPressureTorr > Vpv2MaxChamberPressureTorr)
+                return "chamber " + pid.PlcPressureTorr.ToString("F1", CultureInfo.InvariantCulture) + " Torr > "
+                    + Vpv2MaxChamberPressureTorr.ToString("0.#", CultureInfo.InvariantCulture) + " Torr";
+            return null;
+        }
+
+        private static void CloseVpv2OnHighPressure()
+        {
+            PLC210PidClient.State pid = PLC210PidClient.GetState();
+            if (!pid.Connected || !pid.PlcPressureAvailable || pid.PlcPressureTorr <= Vpv2CloseChamberPressureTorr)
+                return;
+
+            PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
+            if ((vacuum.Connected && vacuum.ValveOn[Vpv2Index]) || PLC210VacuumClient.IsValveRequested(Vpv2Index))
+                PLC210VacuumClient.RequestValve(Vpv2Index, false);
         }
 
         private static string VacuumValveName(int index)
@@ -816,12 +849,43 @@ namespace ArdisCVDCore
                         MessageBoxIcon.Warning);
                     return;
                 }
+
+                List<string> openValves = ForeVacOpenValves();
+                if (openValves.Count > 0)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Can't stop the forevacuum pump: " + string.Join(", ", openValves)
+                            + (openValves.Count == 1 ? " is" : " are") + " open.\r\n\r\nClose "
+                            + (openValves.Count == 1 ? "it" : "them") + " first.",
+                        "Forevacuum pump",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
             }
 
             if (turnOn && BlockedUntilReset("Forevacuum pump", false))
                 return;
 
             PLC210VacuumClient.RequestForeVacPump(turnOn);
+        }
+
+        private static List<string> ForeVacOpenValves()
+        {
+            List<string> open = new List<string>();
+
+            PLC210GasValveClient.State gasValves = PLC210GasValveClient.GetState();
+            if (gasValves.Connected && gasValves.ValveOn[MainGasValveIndex])
+                open.Add("GPV" + (MainGasValveIndex + 1).ToString(CultureInfo.InvariantCulture));
+
+            PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
+            if (vacuum.Connected)
+                for (int i = 0; i < PLC210VacuumClient.ValveCount; i++)
+                    if (vacuum.ValveOn[i])
+                        open.Add(VacuumValveName(i));
+
+            return open;
         }
 
         private const double TurboMaxChamberPressureTorr = 2.0;

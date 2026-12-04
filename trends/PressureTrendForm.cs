@@ -14,7 +14,7 @@ namespace ArdisCVDCore.trends
             : base("Pressure Trend", 0, 800)
         {
             AddSeries("ChamberPressure", "ChamberPressure (Torr)", Color.RoyalBlue, 3);
-            AddSetPointSeries("ChamberPressureSetPoint", "ChamberPressureSetPoint (Torr)", Color.LightSkyBlue);
+            AddSetPointSeries("ChamberPressureSetPoint", "ChamberPressureSetPoint (Torr)", Color.RoyalBlue).BorderWidth = 3;
             AddSeries("HiVac", "HiVac (Torr)", Color.Fuchsia, 1);
         }
 
