@@ -60,7 +60,7 @@ namespace ArdisCVDCore
 
         public event EventHandler Revealed;
 
-        private Panel _workspace;
+        private WorkspacePanel _workspace;
         private Panel _canvas;
         private TrendDock _trendDock;
         private Panel _splitter;
@@ -80,7 +80,7 @@ namespace ArdisCVDCore
 
             SuspendLayout();
 
-            _workspace = new Panel { Dock = DockStyle.Fill, BackColor = BackColor };
+            _workspace = new WorkspacePanel { Dock = DockStyle.Fill, BackColor = BackColor };
             _canvas = new Panel { BackColor = BackColor };
 
             Control[] scheme = new Control[Controls.Count];
@@ -307,6 +307,7 @@ namespace ArdisCVDCore
             if (_workspaceUpdateDepth++ > 0 || _workspace == null || !_workspace.IsHandleCreated)
                 return;
             SendMessage(_workspace.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            _workspace.Composited = true;
             _workspaceFrozen = true;
         }
 
@@ -319,6 +320,7 @@ namespace ArdisCVDCore
                 return;
             SendMessage(_workspace.Handle, WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
             RedrawWindow(_workspace.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            _workspace.Composited = false;
         }
 
         private void LayoutWorkspace()
@@ -700,6 +702,46 @@ namespace ArdisCVDCore
 
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(x, y);
+        }
+
+        private sealed class WorkspacePanel : Panel
+        {
+            private const int WS_EX_COMPOSITED = 0x02000000;
+            private const int GWL_EXSTYLE = -20;
+            private bool _composited;
+
+            [DllImport("user32.dll")]
+            private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+            [DllImport("user32.dll")]
+            private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
+
+            public bool Composited
+            {
+                get { return _composited; }
+                set
+                {
+                    if (_composited == value)
+                        return;
+                    _composited = value;
+                    if (!IsHandleCreated)
+                        return;
+                    int style = GetWindowLong(Handle, GWL_EXSTYLE);
+                    style = value ? style | WS_EX_COMPOSITED : style & ~WS_EX_COMPOSITED;
+                    SetWindowLong(Handle, GWL_EXSTYLE, style);
+                }
+            }
+
+            protected override CreateParams CreateParams
+            {
+                get
+                {
+                    CreateParams parameters = base.CreateParams;
+                    if (_composited)
+                        parameters.ExStyle |= WS_EX_COMPOSITED;
+                    return parameters;
+                }
+            }
         }
     }
 }
