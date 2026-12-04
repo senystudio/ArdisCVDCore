@@ -6,7 +6,7 @@ namespace ArdisCVDCore
     public class AboutForm : Form
     {
         private const string Version = "21";
-        private const string ReleaseDate = "03.12.2026";
+        private const string ReleaseDate = "04.12.2026";
 
         private const string Authors = "Sizov Y. E., Chernyavskiy S. V., Pavlov A. Y.";
 

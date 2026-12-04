@@ -448,6 +448,8 @@ namespace ArdisCVDCore
 
             StyleToolbarItem(fileToolStripMenuItem, '\uE8B7');
             StyleToolbarItem(viewToolStripMenuItem, '\uE890');
+            menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(fileToolStripMenuItem) + 1, _recipeEditorMenu);
+            StyleToolbarItem(_recipeEditorMenu, '\uE70F');
 
             menuStrip1.Items.Remove(aboutToolStripMenuItem);
 

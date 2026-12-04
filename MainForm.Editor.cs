@@ -44,7 +44,10 @@ namespace ArdisCVDCore
         private bool _editorLoading;
         private List<StepItemData> _editorSteps = new List<StepItemData>();
         private StepItemData _editorStep;
-        private StepItemData _editorClipboard;
+        private int _editorIndex = -1;
+        private List<StepItemData> _editorClipboard = new List<StepItemData>();
+        private bool _editorSelecting;
+        private bool _editorMenuAtEnd;
         private string _editorPath = "";
         private string _editorSavedXml = "";
         private Timer _editorNameTimer;
@@ -115,6 +118,15 @@ namespace ArdisCVDCore
         private Button _edPaste;
         private CheckBox _edCopyOnInsert;
         private Button _edDelete;
+
+        private ContextMenuStrip _edStepMenu;
+        private ToolStripMenuItem _edMenuDuplicate;
+        private ToolStripMenuItem _edMenuCopy;
+        private ToolStripMenuItem _edMenuPasteAfter;
+        private ToolStripMenuItem _edMenuPasteValues;
+        private ToolStripMenuItem _edMenuTop;
+        private ToolStripMenuItem _edMenuBottom;
+        private ToolStripMenuItem _edMenuDelete;
 
         private GroupBox _edRecipeGroup;
         private Label _edRecipeName;
@@ -377,12 +389,15 @@ namespace ArdisCVDCore
                 DrawMode = DrawMode.OwnerDrawFixed,
                 IntegralHeight = false,
                 AllowDrop = true,
+                SelectionMode = SelectionMode.MultiExtended,
                 ItemHeight = EditorListFont.Height + 8
             };
             _edStepList.FontChanged += (s, e) => _edStepList.ItemHeight = Math.Min(255, _edStepList.Font.Height + 8);
             _edStepList.DrawItem += EditorStepList_DrawItem;
-            _edStepList.SelectedIndexChanged += (s, e) => ShowEditorStep(_edStepList.SelectedIndex);
+            _edStepList.SelectedIndexChanged += EditorStepList_SelectionChanged;
             _edStepList.MouseDown += EditorStepList_MouseDown;
+            _edStepList.KeyDown += EditorStepList_KeyDown;
+            _edStepList.ContextMenuStrip = BuildEditorStepMenu();
             _edStepList.MouseUp += (s, e) => _editorDragIndex = -1;
             _edStepList.MouseMove += EditorStepList_MouseMove;
             _edStepList.DragOver += EditorStepList_DragOver;
@@ -807,7 +822,7 @@ namespace ArdisCVDCore
             if (_editorParked)
             {
                 _editorParked = false;
-                ShowEditorStep(_edStepList.SelectedIndex);
+                ShowEditorStep(_editorIndex);
                 return;
             }
 
@@ -868,36 +883,118 @@ namespace ArdisCVDCore
         {
             _editorSteps = new List<StepItemData>();
             _editorStep = null;
+            _editorIndex = -1;
             _editorPath = "";
             _editorSavedXml = DataSerializer.ToXml(_editorSteps);
             FillEditorStepList(-1);
         }
 
-        private void FillEditorStepList(int select)
+        private void FillEditorStepList(int select, int length = 1)
         {
-            _edStepList.BeginUpdate();
-            _edStepList.Items.Clear();
-            foreach (StepItemData step in _editorSteps)
-                _edStepList.Items.Add(step.StepName ?? "");
-            _edStepList.EndUpdate();
+            List<int> selected = new List<int>();
+            for (int i = 0; i < Math.Max(1, length); i++)
+                selected.Add(select + i);
+            FillEditorStepList(select, selected);
+        }
 
-            if (_editorSteps.Count == 0)
+        private void FillEditorStepList(int show, IList<int> selected)
+        {
+            int count = _editorSteps.Count;
+            int top = _edStepList.TopIndex;
+            _editorSelecting = true;
+            try
+            {
+                _edStepList.BeginUpdate();
+                _edStepList.Items.Clear();
+                foreach (StepItemData step in _editorSteps)
+                    _edStepList.Items.Add(step.StepName ?? "");
+                if (count > 0)
+                {
+                    show = Math.Max(0, Math.Min(count - 1, show));
+                    foreach (int index in selected)
+                        if (index >= 0 && index < count)
+                            _edStepList.SetSelected(index, true);
+                    _edStepList.SetSelected(show, true);
+                    _edStepList.TopIndex = Math.Max(0, Math.Min(top, count - 1));
+                }
+                _edStepList.EndUpdate();
+            }
+            finally
+            {
+                _editorSelecting = false;
+            }
+
+            if (count == 0)
             {
                 ShowEditorStep(-1);
                 return;
             }
 
-            select = Math.Max(0, Math.Min(_editorSteps.Count - 1, select));
-            if (_edStepList.SelectedIndex == select)
-                ShowEditorStep(select);
+            EnsureEditorStepVisible(show);
+            ShowEditorStep(show);
+        }
+
+        private void EnsureEditorStepVisible(int index)
+        {
+            int rows = Math.Max(1, _edStepList.ClientSize.Height / Math.Max(1, _edStepList.ItemHeight));
+            if (index < _edStepList.TopIndex)
+                _edStepList.TopIndex = index;
+            else if (index >= _edStepList.TopIndex + rows)
+                _edStepList.TopIndex = Math.Max(0, index - rows + 1);
+        }
+
+        private void EditorStepList_SelectionChanged(object sender, EventArgs e)
+        {
+            if (_editorSelecting)
+                return;
+
+            int count = _editorSteps.Count;
+            ListBox.SelectedIndexCollection selected = _edStepList.SelectedIndices;
+            if (selected.Count == 0)
+            {
+                if (_editorIndex >= 0 && _editorIndex < count && _editorIndex < _edStepList.Items.Count)
+                {
+                    _editorSelecting = true;
+                    _edStepList.SetSelected(_editorIndex, true);
+                    _editorSelecting = false;
+                }
+                return;
+            }
+
+            int show = selected[0];
+            if (selected.Count > 1)
+            {
+                int click = Control.MouseButtons == MouseButtons.None
+                    ? -1 : _edStepList.IndexFromPoint(_edStepList.PointToClient(Cursor.Position));
+                if (click >= 0 && click < count && _edStepList.GetSelected(click))
+                    show = click;
+                else if (_editorIndex >= 0 && _editorIndex < count && _edStepList.GetSelected(_editorIndex))
+                    show = _editorIndex;
+            }
+
+            if (show != _editorIndex)
+                ShowEditorStep(show);
             else
-                _edStepList.SelectedIndex = select;
+                SetEditorEnabled();
+        }
+
+        private List<int> EditorSelection()
+        {
+            List<int> list = new List<int>();
+            foreach (int index in _edStepList.SelectedIndices)
+                if (index >= 0 && index < _editorSteps.Count)
+                    list.Add(index);
+            list.Sort();
+            if (list.Count == 0 && _editorIndex >= 0 && _editorIndex < _editorSteps.Count)
+                list.Add(_editorIndex);
+            return list;
         }
 
         private void ShowEditorStep(int index)
         {
             _editorStep = index >= 0 && index < _editorSteps.Count ? _editorSteps[index] : null;
             bool has = _editorStep != null;
+            _editorIndex = has ? index : -1;
 
             _editorLoading = true;
             try
@@ -972,17 +1069,17 @@ namespace ArdisCVDCore
         private void SetEditorEnabled()
         {
             bool has = _editorStep != null;
-            int index = _edStepList.SelectedIndex;
             int count = _editorSteps.Count;
+            List<int> selection = EditorSelection();
 
             foreach (Control view in _editorViews)
                 if (view != _edRecipeGroup)
                     view.Enabled = has;
 
-            _edMoveUp.Enabled = has && index > 0;
-            _edMoveDown.Enabled = has && index >= 0 && index < count - 1;
-            _edDelete.Enabled = has && count > 1;
-            _edPaste.Enabled = has && _editorClipboard != null;
+            _edMoveUp.Enabled = has && CanMoveEditorSteps(selection, -1);
+            _edMoveDown.Enabled = has && CanMoveEditorSteps(selection, 1);
+            _edDelete.Enabled = has && selection.Count < count;
+            _edPaste.Enabled = has && _editorClipboard.Count > 0;
             _edSave.Enabled = count > 0;
             _edSaveAs.Enabled = count > 0;
         }
@@ -1452,27 +1549,41 @@ namespace ArdisCVDCore
                 SaveEditorRecipe();
         }
 
+        private void EditEditorSteps(Action edit)
+        {
+            string comments = _editorSteps.Count > 0 ? _editorSteps[0].StepComments : "";
+            if (_editorSteps.Count > 0)
+                _editorSteps[0].StepComments = "";
+            edit();
+            if (_editorSteps.Count > 0)
+                _editorSteps[0].StepComments = comments;
+        }
+
         private void InsertEditorStep(int offset)
         {
-            int selected = _edStepList.SelectedIndex;
-            if (selected < 0)
+            List<int> selection = EditorSelection();
+            if (selection.Count == 0)
+                return;
+            InsertEditorStepAt(offset == 0 ? selection[0] : selection[selection.Count - 1] + 1);
+        }
+
+        private void InsertEditorStepAt(int index)
+        {
+            if (_editorSteps.Count == 0)
                 return;
 
-            int index = selected + offset;
-            string comments = _editorSteps[0].StepComments;
-            _editorSteps[0].StepComments = "";
+            index = Math.Max(0, Math.Min(_editorSteps.Count, index));
             string name = index.ToString(CultureInfo.InvariantCulture) + " Step";
             StepItemData step;
-            if (_edCopyOnInsert.Checked)
+            if (_edCopyOnInsert.Checked && _editorStep != null)
             {
-                step = CloneEditorStep(_editorSteps[selected]);
+                step = CloneEditorStep(_editorStep);
                 step.StepName = name;
-                step.StepComments = "";
             }
             else
                 step = NewEditorStep(name);
-            _editorSteps.Insert(index, step);
-            _editorSteps[0].StepComments = comments;
+            step.StepComments = "";
+            EditEditorSteps(() => _editorSteps.Insert(index, step));
 
             FillEditorStepList(index);
             EditorChanged();
@@ -1480,30 +1591,125 @@ namespace ArdisCVDCore
             _edStepName.SelectAll();
         }
 
-        private void DeleteEditorStep()
+        private void InsertEditorSteps(int index, List<StepItemData> source)
         {
-            int index = _edStepList.SelectedIndex;
-            if (index < 0 || _editorSteps.Count <= 1)
+            if (source.Count == 0 || _editorSteps.Count == 0)
                 return;
 
-            if (MessageBox.Show(this, "Delete step \"" + _editorSteps[index].StepName + "\"?", EditorCaption,
+            index = Math.Max(0, Math.Min(_editorSteps.Count, index));
+            List<StepItemData> copies = new List<StepItemData>();
+            foreach (StepItemData step in source)
+            {
+                StepItemData copy = CloneEditorStep(step);
+                copy.StepComments = "";
+                copies.Add(copy);
+            }
+            EditEditorSteps(() => _editorSteps.InsertRange(index, copies));
+
+            FillEditorStepList(index, copies.Count);
+            EditorChanged();
+        }
+
+        private List<StepItemData> SelectedEditorSteps(List<int> selection)
+        {
+            List<StepItemData> steps = new List<StepItemData>();
+            foreach (int index in selection)
+                steps.Add(_editorSteps[index]);
+            return steps;
+        }
+
+        private void DuplicateEditorSteps()
+        {
+            List<int> selection = EditorSelection();
+            if (selection.Count == 0)
+                return;
+            InsertEditorSteps(selection[selection.Count - 1] + 1, SelectedEditorSteps(selection));
+        }
+
+        private void DeleteEditorStep()
+        {
+            List<int> selection = EditorSelection();
+            if (selection.Count == 0 || selection.Count >= _editorSteps.Count)
+                return;
+
+            string question = selection.Count == 1
+                ? "Delete step \"" + _editorSteps[selection[0]].StepName + "\"?"
+                : "Delete " + selection.Count.ToString(CultureInfo.InvariantCulture) + " selected steps?";
+            if (MessageBox.Show(this, question, EditorCaption,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
 
-            string comments = _editorSteps[0].StepComments;
-            _editorSteps.RemoveAt(index);
-            _editorSteps[0].StepComments = comments;
+            RemoveEditorSteps(selection);
+        }
 
-            FillEditorStepList(Math.Min(index, _editorSteps.Count - 1));
+        private void RemoveEditorSteps(List<int> selection)
+        {
+            EditEditorSteps(() =>
+            {
+                for (int i = selection.Count - 1; i >= 0; i--)
+                    _editorSteps.RemoveAt(selection[i]);
+            });
+
+            FillEditorStepList(Math.Min(selection[0], _editorSteps.Count - 1));
             EditorChanged();
+        }
+
+        private void CutEditorSteps()
+        {
+            List<int> selection = EditorSelection();
+            if (selection.Count == 0 || selection.Count >= _editorSteps.Count)
+                return;
+            CopyEditorStep();
+            RemoveEditorSteps(selection);
+        }
+
+        private bool CanMoveEditorSteps(List<int> selection, int mode)
+        {
+            if (selection.Count == 0 || selection.Count >= _editorSteps.Count)
+                return false;
+            int first = selection[0];
+            int last = selection[selection.Count - 1];
+            if (last - first != selection.Count - 1)
+                return true;
+            return mode < 0 ? first > 0 : last < _editorSteps.Count - 1;
         }
 
         private void MoveEditorStepBy(int delta)
         {
-            int index = _edStepList.SelectedIndex;
-            if (index < 0)
+            MoveEditorSteps(delta < 0 ? -1 : 1);
+        }
+
+        private void MoveEditorSteps(int mode)
+        {
+            List<int> selection = EditorSelection();
+            if (!CanMoveEditorSteps(selection, mode))
                 return;
-            MoveEditorStep(index, delta < 0 ? index - 1 : index + 2);
+
+            int remaining = _editorSteps.Count - selection.Count;
+            int start;
+            if (mode == -2)
+                start = 0;
+            else if (mode == 2)
+                start = remaining;
+            else if (mode < 0)
+                start = Math.Max(0, selection[0] - 1);
+            else
+                start = Math.Min(remaining, selection[0] + 1);
+
+            List<StepItemData> moved = SelectedEditorSteps(selection);
+            int shown = Math.Max(0, moved.IndexOf(_editorStep));
+            EditEditorSteps(() =>
+            {
+                for (int i = selection.Count - 1; i >= 0; i--)
+                    _editorSteps.RemoveAt(selection[i]);
+                _editorSteps.InsertRange(start, moved);
+            });
+
+            List<int> selected = new List<int>();
+            for (int i = 0; i < moved.Count; i++)
+                selected.Add(start + i);
+            FillEditorStepList(start + shown, selected);
+            EditorChanged();
         }
 
         private void MoveEditorStep(int from, int slot)
@@ -1513,13 +1719,12 @@ namespace ArdisCVDCore
                 return;
 
             int to = slot > from ? slot - 1 : slot;
-            string comments = _editorSteps[0].StepComments;
-            _editorSteps[0].StepComments = "";
-
-            StepItemData moved = _editorSteps[from];
-            _editorSteps.RemoveAt(from);
-            _editorSteps.Insert(to, moved);
-            _editorSteps[0].StepComments = comments;
+            EditEditorSteps(() =>
+            {
+                StepItemData moved = _editorSteps[from];
+                _editorSteps.RemoveAt(from);
+                _editorSteps.Insert(to, moved);
+            });
 
             FillEditorStepList(to);
             EditorChanged();
@@ -1527,27 +1732,179 @@ namespace ArdisCVDCore
 
         private void CopyEditorStep()
         {
-            if (_editorStep == null)
+            List<int> selection = EditorSelection();
+            if (selection.Count == 0)
                 return;
-            _editorClipboard = CloneEditorStep(_editorStep);
+            _editorClipboard = new List<StepItemData>();
+            foreach (StepItemData step in SelectedEditorSteps(selection))
+                _editorClipboard.Add(CloneEditorStep(step));
             SetEditorEnabled();
+        }
+
+        private void PasteEditorSteps(bool after)
+        {
+            if (_editorClipboard.Count == 0 || _editorSteps.Count == 0)
+                return;
+
+            List<int> selection = EditorSelection();
+            int index;
+            if (_editorMenuAtEnd || selection.Count == 0)
+                index = _editorSteps.Count;
+            else
+                index = after ? selection[selection.Count - 1] + 1 : selection[0];
+            InsertEditorSteps(index, _editorClipboard);
         }
 
         private void PasteEditorStep()
         {
-            int index = _edStepList.SelectedIndex;
-            if (_editorClipboard == null || index < 0)
+            List<int> selection = EditorSelection();
+            if (_editorClipboard.Count == 0 || selection.Count == 0)
                 return;
 
-            string comments = _editorSteps[0].StepComments;
-            StepItemData pasted = CloneEditorStep(_editorClipboard);
-            pasted.StepName = _editorSteps[index].StepName;
-            pasted.StepComments = "";
-            _editorSteps[index] = pasted;
-            _editorSteps[0].StepComments = comments;
+            List<int> targets = new List<int>();
+            if (_editorClipboard.Count == 1)
+                targets.AddRange(selection);
+            else
+                for (int i = 0; i < _editorClipboard.Count && selection[0] + i < _editorSteps.Count; i++)
+                    targets.Add(selection[0] + i);
 
-            FillEditorStepList(index);
+            EditEditorSteps(() =>
+            {
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    int index = targets[i];
+                    StepItemData pasted = CloneEditorStep(_editorClipboard[_editorClipboard.Count == 1 ? 0 : i]);
+                    pasted.StepName = _editorSteps[index].StepName;
+                    pasted.StepComments = "";
+                    _editorSteps[index] = pasted;
+                }
+            });
+
+            int show = targets.Contains(_editorIndex) ? _editorIndex : targets[0];
+            FillEditorStepList(show, targets);
             EditorChanged();
+        }
+
+        private void RenameEditorStep()
+        {
+            if (_editorStep == null)
+                return;
+            _edStepName.Focus();
+            _edStepName.SelectAll();
+        }
+
+        private void SelectAllEditorSteps()
+        {
+            if (_editorSteps.Count == 0)
+                return;
+            _editorSelecting = true;
+            try
+            {
+                _edStepList.BeginUpdate();
+                for (int i = 0; i < _edStepList.Items.Count; i++)
+                    _edStepList.SetSelected(i, true);
+                _edStepList.EndUpdate();
+            }
+            finally
+            {
+                _editorSelecting = false;
+            }
+            SetEditorEnabled();
+        }
+
+        private ContextMenuStrip BuildEditorStepMenu()
+        {
+            _edStepMenu = new ContextMenuStrip
+            {
+                Font = EditorListFont,
+                ImageScalingSize = new Size(20, 20)
+            };
+
+            _edMenuDuplicate = EditorStepMenuItem("Duplicate", '\uE710', "Ctrl+D", DuplicateEditorSteps);
+            _edMenuCopy = EditorStepMenuItem("Copy", '\uE8C8', "Ctrl+C", CopyEditorStep);
+            _edMenuPasteAfter = EditorStepMenuItem("Paste", '\uE77F', "Ctrl+V", () => PasteEditorSteps(true));
+            _edMenuPasteValues = EditorStepMenuItem("Paste Values", '\uE77F', "Ctrl+Shift+V", PasteEditorStep);
+            _edMenuTop = EditorStepMenuItem("Move to Top", '\uE70E', "", () => MoveEditorSteps(-2));
+            _edMenuBottom = EditorStepMenuItem("Move to Bottom", '\uE70D', "", () => MoveEditorSteps(2));
+            _edMenuDelete = EditorStepMenuItem("Delete", '\uE74D', "Del", DeleteEditorStep);
+
+            _edStepMenu.Items.AddRange(new ToolStripItem[]
+            {
+                _edMenuDuplicate, _edMenuCopy, _edMenuPasteAfter, _edMenuPasteValues, new ToolStripSeparator(),
+                _edMenuTop, _edMenuBottom, new ToolStripSeparator(),
+                _edMenuDelete
+            });
+            _edStepMenu.Opening += EditorStepMenu_Opening;
+            _edStepMenu.Closed += (s, e) => BeginInvoke((Action)(() => _editorMenuAtEnd = false));
+            return _edStepMenu;
+        }
+
+        private ToolStripMenuItem EditorStepMenuItem(string text, char glyph, string keys, Action click)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(text) { ShortcutKeyDisplayString = keys };
+            if (glyph != '\0')
+                Theme.Glyph(item, glyph, 20);
+            item.Click += (s, e) =>
+            {
+                if (_editorMode)
+                    click();
+            };
+            return item;
+        }
+
+        private void EditorStepMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            int count = _editorSteps.Count;
+            if (!_editorMode || count == 0)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            List<int> selection = EditorSelection();
+            bool has = selection.Count > 0 && _editorStep != null;
+            bool many = selection.Count > 1;
+            bool clip = _editorClipboard.Count > 0;
+            string steps = many ? selection.Count.ToString(CultureInfo.InvariantCulture) + " Steps" : "Step";
+            string clipped = _editorClipboard.Count > 1
+                ? " (" + _editorClipboard.Count.ToString(CultureInfo.InvariantCulture) + " Steps)" : "";
+
+            _edMenuDuplicate.Text = "Duplicate " + steps;
+            _edMenuDuplicate.Enabled = has;
+            _edMenuCopy.Text = "Copy " + steps;
+            _edMenuCopy.Enabled = has;
+            _edMenuPasteAfter.Text = "Paste" + clipped;
+            _edMenuPasteAfter.Enabled = clip;
+            _edMenuPasteValues.Enabled = has && clip;
+            _edMenuTop.Enabled = has && CanMoveEditorSteps(selection, -1);
+            _edMenuBottom.Enabled = has && CanMoveEditorSteps(selection, 1);
+            _edMenuDelete.Text = "Delete " + steps;
+            _edMenuDelete.Enabled = has && selection.Count < count;
+        }
+
+        private void EditorStepList_KeyDown(object sender, KeyEventArgs e)
+        {
+            Action action = null;
+            switch (e.KeyData)
+            {
+                case Keys.Control | Keys.C: action = CopyEditorStep; break;
+                case Keys.Control | Keys.X: action = CutEditorSteps; break;
+                case Keys.Control | Keys.V: action = () => PasteEditorSteps(true); break;
+                case Keys.Control | Keys.Shift | Keys.V: action = PasteEditorStep; break;
+                case Keys.Control | Keys.D: action = DuplicateEditorSteps; break;
+                case Keys.Control | Keys.A: action = SelectAllEditorSteps; break;
+                case Keys.Delete: action = DeleteEditorStep; break;
+                case Keys.Insert: action = () => InsertEditorStep(1); break;
+                case Keys.F2: action = RenameEditorStep; break;
+                case Keys.Alt | Keys.Up: action = () => MoveEditorSteps(-1); break;
+                case Keys.Alt | Keys.Down: action = () => MoveEditorSteps(1); break;
+            }
+            if (action == null || !_editorMode)
+                return;
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            _editorMenuAtEnd = false;
+            action();
         }
 
         private static string FormatEditorSpan(TimeSpan span)
@@ -1592,10 +1949,31 @@ namespace ArdisCVDCore
         private void EditorStepList_MouseDown(object sender, MouseEventArgs e)
         {
             _editorDragIndex = -1;
-            if (e.Button != MouseButtons.Left)
-                return;
             int index = _edStepList.IndexFromPoint(e.Location);
-            if (index < 0 || index >= _edStepList.Items.Count)
+            if (index >= _edStepList.Items.Count || (index >= 0 && !_edStepList.GetItemRectangle(index).Contains(e.Location)))
+                index = -1;
+
+            if (e.Button == MouseButtons.Right)
+            {
+                _editorMenuAtEnd = index < 0;
+                if (index >= 0 && !_edStepList.GetSelected(index))
+                {
+                    _editorSelecting = true;
+                    try
+                    {
+                        _edStepList.ClearSelected();
+                        _edStepList.SetSelected(index, true);
+                    }
+                    finally
+                    {
+                        _editorSelecting = false;
+                    }
+                    ShowEditorStep(index);
+                }
+                return;
+            }
+
+            if (e.Button != MouseButtons.Left || index < 0 || Control.ModifierKeys != Keys.None)
                 return;
             _editorDragIndex = index;
             Size size = SystemInformation.DragSize;

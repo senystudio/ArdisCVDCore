@@ -42,18 +42,8 @@ namespace ArdisCVDCore
 
         private void AddRecipeEditorMenu()
         {
-            ToolStripMenuItem item = new ToolStripMenuItem("Recipe Editor");
-            Theme.Glyph(item, '', 20);
-            item.Click += (s, e) => EnterRecipeEditor();
-            item.Enabled = !_autoActive && !_manualRunActive;
-            _recipeEditorMenu = item;
-
-            int exitIndex = fileToolStripMenuItem.DropDownItems.IndexOf(ExitToolMenu);
-            if (exitIndex < 0)
-                exitIndex = fileToolStripMenuItem.DropDownItems.Count;
-
-            fileToolStripMenuItem.DropDownItems.Insert(exitIndex, new ToolStripSeparator());
-            fileToolStripMenuItem.DropDownItems.Insert(exitIndex, item);
+            _recipeEditorMenu = new ToolStripMenuItem("Recipe Editor");
+            _recipeEditorMenu.Click += (s, e) => EnterRecipeEditor();
 
             _openRecipeMenu = new ToolStripMenuItem("Open Recipe...");
             Theme.Glyph(_openRecipeMenu, '\uE838', 20);
