@@ -834,6 +834,22 @@ namespace ArdisCVDCore
             if (_editorMode)
                 return;
 
+            Cursor previous = Cursor.Current;
+            Cursor.Current = Cursors.WaitCursor;
+            BeginWorkspaceUpdate();
+            try
+            {
+                EnterRecipeEditorCore();
+            }
+            finally
+            {
+                EndWorkspaceUpdate();
+                Cursor.Current = previous;
+            }
+        }
+
+        private void EnterRecipeEditorCore()
+        {
             _editorMode = true;
 
             foreach (ToolStripItem item in menuStrip1.Items)
@@ -905,6 +921,22 @@ namespace ArdisCVDCore
         }
 
         private void LeaveRecipeEditor()
+        {
+            Cursor previous = Cursor.Current;
+            Cursor.Current = Cursors.WaitCursor;
+            BeginWorkspaceUpdate();
+            try
+            {
+                LeaveRecipeEditorCore();
+            }
+            finally
+            {
+                EndWorkspaceUpdate();
+                Cursor.Current = previous;
+            }
+        }
+
+        private void LeaveRecipeEditorCore()
         {
             _editorMode = false;
 
@@ -1591,6 +1623,7 @@ namespace ArdisCVDCore
 
         private bool LoadEditorRecipe(string path, bool showErrors)
         {
+            Cursor previous = Cursor.Current;
             List<StepItemData> loaded;
             try
             {
@@ -1599,16 +1632,16 @@ namespace ArdisCVDCore
             }
             catch (Exception ex)
             {
-                Cursor.Current = Cursors.Default;
+                Cursor.Current = previous;
                 if (showErrors)
                     MessageBox.Show(this, "Can't read the recipe:\r\n\r\n" + ex.Message, EditorCaption,
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            Cursor.Current = Cursors.Default;
 
             if (loaded == null || loaded.Count == 0)
             {
+                Cursor.Current = previous;
                 if (showErrors)
                     MessageBox.Show(this, "The recipe has no steps.", EditorCaption,
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1620,6 +1653,7 @@ namespace ArdisCVDCore
             MarkEditorSaved();
             FillEditorStepList(0);
             ResetEditorUndo();
+            Cursor.Current = previous;
             return true;
         }
 

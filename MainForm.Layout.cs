@@ -33,6 +33,22 @@ namespace ArdisCVDCore
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+        private const int WM_SETREDRAW = 0x000B;
+        private const uint RDW_INVALIDATE = 0x0001;
+        private const uint RDW_ERASE = 0x0004;
+        private const uint RDW_ALLCHILDREN = 0x0080;
+        private const uint RDW_UPDATENOW = 0x0100;
+        private const uint RDW_FRAME = 0x0400;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, uint flags);
+
+        private int _workspaceUpdateDepth;
+        private bool _workspaceFrozen;
+
         private const int SplashMinimumMs = 2000;
         private const int SplashMaximumMs = 4000;
         private const int RevealCheckMs = 100;
@@ -286,7 +302,39 @@ namespace ArdisCVDCore
             WindowState = FormWindowState.Maximized;
         }
 
+        private void BeginWorkspaceUpdate()
+        {
+            if (_workspaceUpdateDepth++ > 0 || _workspace == null || !_workspace.IsHandleCreated)
+                return;
+            SendMessage(_workspace.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            _workspaceFrozen = true;
+        }
+
+        private void EndWorkspaceUpdate()
+        {
+            if (--_workspaceUpdateDepth > 0 || !_workspaceFrozen)
+                return;
+            _workspaceFrozen = false;
+            if (_workspace == null || !_workspace.IsHandleCreated)
+                return;
+            SendMessage(_workspace.Handle, WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
+            RedrawWindow(_workspace.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        }
+
         private void LayoutWorkspace()
+        {
+            BeginWorkspaceUpdate();
+            try
+            {
+                LayoutWorkspaceCore();
+            }
+            finally
+            {
+                EndWorkspaceUpdate();
+            }
+        }
+
+        private void LayoutWorkspaceCore()
         {
             if (_workspace == null)
                 return;

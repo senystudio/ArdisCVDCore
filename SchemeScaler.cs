@@ -41,6 +41,7 @@ namespace ArdisCVDCore
         private readonly List<Entry> _entries = new List<Entry>();
         private readonly Dictionary<Control, Entry> _byControl = new Dictionary<Control, Entry>();
         private readonly Dictionary<Font, Font> _fontCache = new Dictionary<Font, Font>();
+        private readonly Dictionary<Font, Dictionary<int, Font>> _fontSizes = new Dictionary<Font, Dictionary<int, Font>>();
 
         private float _scaleX = 1f;
         private float _scaleY = 1f;
@@ -90,12 +91,38 @@ namespace ArdisCVDCore
             if (_fontCache.TryGetValue(original, out scaled))
                 return scaled;
 
-            float size = original.Size * FontFactor;
-            if (Math.Abs(size - original.Size) < 0.05f)
-                scaled = original;
+            float size = Math.Max(1f, original.Size * FontFactor);
+            int key;
+            if (original.Unit == GraphicsUnit.Point)
+            {
+                float dpi = _canvas.DeviceDpi > 0 ? _canvas.DeviceDpi : 96f;
+                key = Math.Max(1, Round(size * dpi / 72f));
+                size = key * 72f / dpi;
+            }
             else
-                scaled = new Font(original.FontFamily, Math.Max(1f, size), original.Style,
-                    original.Unit, original.GdiCharSet, original.GdiVerticalFont);
+            {
+                key = -Math.Max(1, Round(size * 100f));
+            }
+
+            if (Math.Abs(size - original.Size) < 0.05f)
+            {
+                scaled = original;
+            }
+            else
+            {
+                Dictionary<int, Font> sizes;
+                if (!_fontSizes.TryGetValue(original, out sizes))
+                {
+                    sizes = new Dictionary<int, Font>();
+                    _fontSizes[original] = sizes;
+                }
+                if (!sizes.TryGetValue(key, out scaled))
+                {
+                    scaled = new Font(original.FontFamily, size, original.Style,
+                        original.Unit, original.GdiCharSet, original.GdiVerticalFont);
+                    sizes[key] = scaled;
+                }
+            }
 
             _fontCache[original] = scaled;
             return scaled;
@@ -402,8 +429,11 @@ namespace ArdisCVDCore
             }
 
             Control control = entry.Control;
-            control.Font = ScaledFont(entry.Font);
-            control.Bounds = local;
+            Font font = ScaledFont(entry.Font);
+            if (!ReferenceEquals(control.Font, font))
+                control.Font = font;
+            if (control.Bounds != local)
+                control.Bounds = local;
 
             if (control.Height != local.Height)
                 control.Top = local.Top + (local.Height - control.Height) / 2;
