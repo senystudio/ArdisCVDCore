@@ -325,19 +325,6 @@ namespace ArdisCVDCore
 
         private void LayoutWorkspace()
         {
-            BeginWorkspaceUpdate();
-            try
-            {
-                LayoutWorkspaceCore();
-            }
-            finally
-            {
-                EndWorkspaceUpdate();
-            }
-        }
-
-        private void LayoutWorkspaceCore()
-        {
             if (_workspace == null)
                 return;
 
