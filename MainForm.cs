@@ -270,7 +270,9 @@ namespace ArdisCVDCore
             UpdateStatusPlate();
 
             CloseVpv2OnHighPressure();
+            ServeVpv2Wait();
             RecipeTick();
+            UpdateVpv2Blink();
 
             if (ChamberPid.Committed)
                 PushChamberChannel();
@@ -366,6 +368,12 @@ namespace ArdisCVDCore
             if (box == null || EditorValveClick(box))
                 return;
 
+            if (_vpv2Waiting && Array.IndexOf(_vacuumValveBox, box) == Vpv2Index)
+            {
+                SetVpv2Waiting(false);
+                return;
+            }
+
             bool wanted = !IsShownOpen(box);
             if (wanted && BlockedUntilReset("Valves", false))
                 return;
@@ -383,6 +391,12 @@ namespace ArdisCVDCore
 
             if (wanted)
             {
+                if (index == Vpv2Index && Vpv2PressureBlocker() != null)
+                {
+                    SetVpv2Waiting(true);
+                    return;
+                }
+
                 string blocker = DescribeVacuumValveBlocker(index);
                 if (blocker != null)
                 {
@@ -447,6 +461,65 @@ namespace ArdisCVDCore
             return null;
         }
 
+        private const int Vpv2BlinkMs = 500;
+
+        private bool _vpv2Waiting;
+        private bool _autoVpv2Waiting;
+        private bool _vpv2BlinkOn;
+        private Timer _vpv2BlinkTimer;
+
+        private bool Vpv2Blinking
+        {
+            get { return _vpv2Waiting || _autoVpv2Waiting; }
+        }
+
+        private void SetVpv2Waiting(bool on)
+        {
+            _vpv2Waiting = on;
+            UpdateVpv2Blink();
+        }
+
+        private void ServeVpv2Wait()
+        {
+            if (!_vpv2Waiting || Vpv2PressureBlocker() != null)
+                return;
+
+            PLC210VacuumClient.RequestValve(Vpv2Index, true);
+            SetVpv2Waiting(false);
+        }
+
+        private void UpdateVpv2Blink()
+        {
+            if (_vpv2BlinkTimer == null)
+            {
+                _vpv2BlinkTimer = new Timer { Interval = Vpv2BlinkMs };
+                _vpv2BlinkTimer.Tick += (s, e) =>
+                {
+                    if (_editorMode)
+                        return;
+                    _vpv2BlinkOn = !_vpv2BlinkOn;
+                    ShowValve(_vacuumValveBox[Vpv2Index], _vpv2BlinkOn);
+                };
+            }
+
+            if (Vpv2Blinking == _vpv2BlinkTimer.Enabled)
+                return;
+
+            if (Vpv2Blinking)
+            {
+                _vpv2BlinkOn = false;
+                _vpv2BlinkTimer.Start();
+                return;
+            }
+
+            _vpv2BlinkTimer.Stop();
+            if (!_editorMode)
+            {
+                PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
+                ShowValve(_vacuumValveBox[Vpv2Index], vacuum.Connected && vacuum.ValveOn[Vpv2Index]);
+            }
+        }
+
         private static void CloseVpv2OnHighPressure()
         {
             PLC210PidClient.State pid = PLC210PidClient.GetState();
@@ -465,6 +538,8 @@ namespace ArdisCVDCore
 
         private void CloseAllValves_Click(object sender, EventArgs e)
         {
+            SetVpv2Waiting(false);
+
             for (int i = 0; i < PLC210GasValveClient.ValveCount; i++)
                 PLC210GasValveClient.RequestValve(i, false);
 
@@ -492,7 +567,7 @@ namespace ArdisCVDCore
 
             PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
             for (int i = 0; i < _vacuumValveBox.Length; i++)
-                if (_vacuumValveBox[i] != null)
+                if (_vacuumValveBox[i] != null && !(i == Vpv2Index && Vpv2Blinking))
                     ShowValve(_vacuumValveBox[i], vacuum.Connected && vacuum.ValveOn[i]);
         }
 
@@ -1425,6 +1500,7 @@ namespace ArdisCVDCore
             }
 
             _manualRunActive = false;
+            SetVpv2Waiting(false);
             ProcessLogger.CreateLogFileEnded();
             StopHiddenTrends();
 

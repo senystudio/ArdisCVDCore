@@ -158,6 +158,13 @@ namespace ArdisCVDCore
             _timer.Start();
         }
 
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible && SystemStatus.ResetAvailable(PLC210AlarmClient.GetState()))
+                SystemStatus.ResetFaults();
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _timer.Stop();

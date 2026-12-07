@@ -13,6 +13,7 @@ namespace ArdisCVDCore
         private const string EditorCaption = "Recipe Editor";
         private const int EditorAlarmMax = 100;
         private const int EditorReflectedMax = 2000;
+        private const double EditorMwMinKw = PLC210MicrowaveClient.MinSetpointKw;
         private const int EditorDirectPidMax = 5000;
         private const int EditorNameCheckMs = 300;
         private const int EditorUndoLimit = 100;
@@ -350,6 +351,8 @@ namespace ArdisCVDCore
             _edMwInit = EditorSpinner(power, new Rectangle(8, 29, 74, 26), EditorValueFont, maxKw, 2, 0.1m);
             EditorArrow(power, new Rectangle(82, 29, 14, 26));
             _edMwEnd = EditorSpinner(power, new Rectangle(96, 29, 74, 26), EditorValueFont, maxKw, 2, 0.1m);
+            _edMwInit.Minimum = (decimal)EditorMwMinKw;
+            _edMwEnd.Minimum = (decimal)EditorMwMinKw;
 
             GroupBox reflected = EditorGroup(Microwave_groupBox, new Rectangle(194, 16, 179, 64), "Reflected Power (W)");
             reflected.Font = MicrowaveIncident_groupBox.Font;
@@ -1562,8 +1565,21 @@ namespace ArdisCVDCore
             step.GCF.O2 = 1.0;
             step.GCF.AR = 1.0;
             step.GCF.H2_2 = 1.0;
+            step.MWPower.IncidentInitialValue = EditorMwMinKw;
+            step.MWPower.IncidentEndValue = EditorMwMinKw;
             step.StepName = name;
             return step;
+        }
+
+        private static void RaiseEditorMwToMin(List<StepItemData> steps)
+        {
+            foreach (StepItemData step in steps)
+            {
+                if (!(step.MWPower.IncidentInitialValue >= EditorMwMinKw))
+                    step.MWPower.IncidentInitialValue = EditorMwMinKw;
+                if (!(step.MWPower.IncidentEndValue >= EditorMwMinKw))
+                    step.MWPower.IncidentEndValue = EditorMwMinKw;
+            }
         }
 
         private static StepItemData CloneEditorStep(StepItemData source)
@@ -1651,6 +1667,7 @@ namespace ArdisCVDCore
             _editorSteps = loaded;
             _editorPath = path;
             MarkEditorSaved();
+            RaiseEditorMwToMin(_editorSteps);
             FillEditorStepList(0);
             ResetEditorUndo();
             Cursor.Current = previous;

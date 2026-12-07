@@ -18,6 +18,7 @@ namespace ArdisCVDCore
             get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, RecipeFolderName); }
         }
         private const int PreviousStepWindowSeconds = 3;
+        private const int RecipeWaterResetGraceTicks = 3;
 
         private static readonly bool[] VacuumValveFitted = { true, true, false, true, true, true, true, false };
 
@@ -35,6 +36,7 @@ namespace ArdisCVDCore
         private int _autoStepIndex;
         private int _autoStepTicks;
         private int _autoStepLength;
+        private int _autoWaterResetTicks;
         private StepItemData _autoStep;
         private StepItemData _autoPreviousStep;
         private string _autoWaiting;
@@ -394,6 +396,7 @@ namespace ArdisCVDCore
             _autoStep = null;
             _autoPreviousStep = null;
             _autoWaiting = null;
+            _autoWaterResetTicks = 0;
 
             ProcessLogger.BeginSession();
             RestartTrends();
@@ -406,6 +409,7 @@ namespace ArdisCVDCore
 
         private void RecipeTick()
         {
+            _autoVpv2Waiting = false;
             if (!_autoActive)
                 return;
 
@@ -610,6 +614,7 @@ namespace ArdisCVDCore
             {
                 PLC210VacuumClient.RequestWaterPump(wantWater);
                 _microwaveAutoResetTicks = wantWater ? MicrowaveAutoResetDelayTicks : 0;
+                _autoWaterResetTicks = wantWater ? MicrowaveAutoResetDelayTicks + RecipeWaterResetGraceTicks : 0;
                 if (wantWater)
                     PLC210MicrowaveClient.ClearWaterFaultLatch();
             }
@@ -708,6 +713,14 @@ namespace ArdisCVDCore
             StepItemData step = _autoStep;
             List<string> waits = new List<string>();
 
+            bool waterReset = false;
+            if (_autoWaterResetTicks > 0)
+            {
+                _autoWaterResetTicks--;
+                PLC210MicrowaveClient.State generator = PLC210MicrowaveClient.GetState();
+                waterReset = generator.GeneratorAnswering && generator.FaultActive;
+            }
+
             PLC210VacuumClient.State vacuum = PLC210VacuumClient.GetState();
             bool[] wantVacuum = StepVacuumValves(step);
             foreach (int i in new[] { Vpv4Index, Vpv5Index })
@@ -729,7 +742,10 @@ namespace ArdisCVDCore
             {
                 string vpv2 = Vpv2PressureBlocker();
                 if (vpv2 != null)
+                {
                     waits.Add("VPV2: " + vpv2);
+                    _autoVpv2Waiting = true;
+                }
                 else if (!(vacuum.Connected && vacuum.ValveOn[Vpv2Index]))
                     PLC210VacuumClient.RequestValve(Vpv2Index, true);
             }
@@ -757,7 +773,11 @@ namespace ArdisCVDCore
             if (step.MWPower.Power_Enable)
             {
                 PLC210MicrowaveClient.State microwave = PLC210MicrowaveClient.GetState();
-                if (!(microwave.GeneratorAnswering && microwave.MicrowaveOn))
+                if (waterReset && !(microwave.GeneratorAnswering && microwave.MicrowaveOn))
+                {
+                    waits.Add("generator reset after water on");
+                }
+                else if (!(microwave.GeneratorAnswering && microwave.MicrowaveOn))
                 {
                     string blocker = DescribeMicrowaveHardBlocker(microwave, step.ForeVacPump.Enable, step.Water.Enable);
                     if (blocker != null)
@@ -788,7 +808,11 @@ namespace ArdisCVDCore
             else if (step.MWPower.Preheat_Enable)
             {
                 PLC210MicrowaveClient.State microwave = PLC210MicrowaveClient.GetState();
-                if (!(microwave.GeneratorAnswering && microwave.PreheatOn))
+                if (waterReset && !(microwave.GeneratorAnswering && microwave.PreheatOn))
+                {
+                    waits.Add("generator reset after water on");
+                }
+                else if (!(microwave.GeneratorAnswering && microwave.PreheatOn))
                 {
                     string blocker = DescribePreheatHardBlocker(microwave);
                     if (blocker != null)
@@ -826,7 +850,9 @@ namespace ArdisCVDCore
         private void WriteStepRamps()
         {
             StepItemData step = _autoStep;
-            double f = (double)_autoStepTicks / _autoStepLength;
+            double f = _autoStepLength > 1
+                ? Math.Min(1.0, (double)_autoStepTicks / (_autoStepLength - 1))
+                : 1.0;
 
             StepItemData.MFCStruct[] gases = StepGases(step);
             for (int i = 0; i < gases.Length && i < _gasSetpoint.Length; i++)
