@@ -10,24 +10,22 @@ namespace ArdisCVDCore
         public string fname = "";
 
         const string BrowseItem = "Open from folder...";
-        const string PromptText = "Choose a recipe";
-        bool updating;
-        RecipeItem lastItem;
+        const string ListTitle = "Choose a recipe";
+        const string NoRecipes = "No recipes in the folder";
+        bool showingComments;
 
         sealed class RecipeItem
         {
             public readonly string FullPath;
-            readonly string display;
 
-            public RecipeItem(string fullPath, bool inRecipeFolder)
+            public RecipeItem(string fullPath)
             {
                 FullPath = fullPath;
-                display = inRecipeFolder ? Path.GetFileName(fullPath) : fullPath;
             }
 
             public override string ToString()
             {
-                return display;
+                return Path.GetFileName(FullPath);
             }
         }
 
@@ -35,44 +33,125 @@ namespace ArdisCVDCore
         {
             InitializeComponent();
             Theme.Apply(this);
-            folderButton.Text = Theme.Glyph(folderButton, '\uE838', 20) ? "" : "...";
+            folderButton.Text = Theme.Glyph(folderButton, '', 20) ? "" : "...";
             new ToolTip().SetToolTip(folderButton, BrowseItem);
+            label72.AutoSize = false;
+            label72.AutoEllipsis = true;
         }
 
         private void RecipeSelector_Load(object sender, EventArgs e)
         {
-            updComboBox();
-            int size = comboBox1.Height;
-            folderButton.SetBounds(textBox1.Right - size, comboBox1.Top, size, size);
-            comboBox1.Width = folderButton.Left - 6 - comboBox1.Left;
+            Directory.CreateDirectory(MainForm.RecipeFolder);
+            string[] files = Directory.GetFiles(MainForm.RecipeFolder, "*.xml");
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            foreach (string file in files)
+                recipeList.Items.Add(new RecipeItem(file));
+            ShowList();
         }
 
-        private void comboBox1_DrawItem(object sender, DrawItemEventArgs e)
+        private void recipeList_DrawItem(object sender, DrawItemEventArgs e)
         {
             e.DrawBackground();
-            string text = e.Index >= 0 ? comboBox1.Items[e.Index].ToString() : PromptText;
-            Rectangle r = new Rectangle(e.Bounds.X + 4, e.Bounds.Y, e.Bounds.Width - 4, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, text, e.Font, r, e.ForeColor,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
-                | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix);
+            if (e.Index >= 0)
+            {
+                Rectangle r = new Rectangle(e.Bounds.X + 4, e.Bounds.Y, e.Bounds.Width - 4, e.Bounds.Height);
+                TextRenderer.DrawText(e.Graphics, recipeList.Items[e.Index].ToString(), e.Font, r, e.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
+                    | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            }
             e.DrawFocusRectangle();
         }
 
-        void updComboBox()
+        void ShowList()
         {
-            Directory.CreateDirectory(MainForm.RecipeFolder);
-            foreach (string filename in Directory.GetFiles(MainForm.RecipeFolder, "*.xml"))
-                comboBox1.Items.Add(new RecipeItem(filename, true));
-            comboBox1.Items.Add(BrowseItem);
+            showingComments = false;
+            fname = "";
+            textBox1.Visible = false;
+            backButton.Visible = false;
+            recipeList.Visible = true;
+            folderButton.Visible = true;
+            label72.Width = folderButton.Left - 6 - label72.Left;
+            label72.Text = recipeList.Items.Count > 0 ? ListTitle : NoRecipes;
+            button1.Enabled = recipeList.SelectedItem != null;
+            recipeList.Focus();
+        }
+
+        void ShowComments(string fullPath)
+        {
+            showingComments = true;
+            fname = fullPath;
+            label72.Width = textBox1.Right - label72.Left;
+            label72.Text = "Comments to " + Path.GetFileName(fullPath);
+            try
+            {
+                textBox1.Text = DataSerializer.DeserializatedRecipeComments(fullPath);
+            }
+            catch (Exception)
+            {
+                textBox1.Text = "";
+            }
+            textBox1.Select(0, 0);
+            recipeList.Visible = false;
+            folderButton.Visible = false;
+            textBox1.Visible = true;
+            backButton.Visible = true;
+            button1.Enabled = true;
+            button1.Focus();
+        }
+
+        void ShowSelectedComments()
+        {
+            RecipeItem item = recipeList.SelectedItem as RecipeItem;
+            if (item != null)
+                ShowComments(item.FullPath);
+        }
+
+        private void recipeList_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!showingComments)
+                button1.Enabled = recipeList.SelectedItem != null;
+        }
+
+        private void recipeList_DoubleClick(object sender, EventArgs e)
+        {
+            ShowSelectedComments();
+        }
+
+        private void recipeList_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter)
+                return;
+            e.Handled = true;
+            ShowSelectedComments();
         }
 
         private void folderButton_Click(object sender, EventArgs e)
         {
-            BrowseForRecipe();
+            using (OpenFileDialog dialog = new OpenFileDialog
+            {
+                Filter = "xml files (*.xml)|*.xml",
+                Title = "Open a recipe",
+                InitialDirectory = MainForm.RecipeFolder
+            })
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                    ShowComments(dialog.FileName);
+            }
+        }
+
+        private void backButton_Click(object sender, EventArgs e)
+        {
+            ShowList();
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
+            if (!showingComments)
+            {
+                ShowSelectedComments();
+                return;
+            }
+
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
@@ -85,90 +164,6 @@ namespace ArdisCVDCore
         private void button5_Click(object sender, EventArgs e)
         {
             this.Close();
-        }
-
-        private void comboBox1_SelectedValueChanged(object sender, EventArgs e)
-        {
-            if (updating || comboBox1.SelectedItem == null)
-                return;
-
-            if (BrowseItem.Equals(comboBox1.SelectedItem))
-            {
-                BeginInvoke((Action)BrowseForRecipe);
-                return;
-            }
-
-            RecipeItem item = comboBox1.SelectedItem as RecipeItem;
-            if (item != null)
-                ShowRecipe(item);
-        }
-
-        void ShowRecipe(RecipeItem item)
-        {
-            lastItem = item;
-            fname = item.FullPath;
-            try
-            {
-                textBox1.Text = DataSerializer.DeserializatedRecipeComments(item.FullPath);
-            }
-            catch (Exception)
-            {
-                textBox1.Text = "";
-            }
-        }
-
-        void BrowseForRecipe()
-        {
-            string picked = null;
-            Directory.CreateDirectory(MainForm.RecipeFolder);
-            using (OpenFileDialog dialog = new OpenFileDialog
-            {
-                Filter = "xml files (*.xml)|*.xml",
-                Title = "Open a recipe",
-                InitialDirectory = lastItem != null
-                    ? Path.GetDirectoryName(lastItem.FullPath)
-                    : MainForm.RecipeFolder
-            })
-            {
-                if (dialog.ShowDialog(this) == DialogResult.OK)
-                    picked = dialog.FileName;
-            }
-
-            RecipeItem item = null;
-            updating = true;
-            try
-            {
-                if (picked == null)
-                {
-                    if (lastItem != null)
-                        comboBox1.SelectedItem = lastItem;
-                    else
-                        comboBox1.SelectedIndex = -1;
-                    return;
-                }
-
-                foreach (object o in comboBox1.Items)
-                {
-                    RecipeItem existing = o as RecipeItem;
-                    if (existing != null && string.Equals(Path.GetFullPath(existing.FullPath),
-                            Path.GetFullPath(picked), StringComparison.OrdinalIgnoreCase))
-                    {
-                        item = existing;
-                        break;
-                    }
-                }
-                if (item == null)
-                {
-                    item = new RecipeItem(picked, false);
-                    comboBox1.Items.Insert(comboBox1.Items.Count - 1, item);
-                }
-                comboBox1.SelectedItem = item;
-            }
-            finally
-            {
-                updating = false;
-            }
-            ShowRecipe(item);
         }
     }
 }

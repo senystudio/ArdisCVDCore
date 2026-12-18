@@ -177,6 +177,18 @@ namespace ArdisCVDCore.modules_hw
                 _microwaveRequested = on;
         }
 
+        public static bool IsPreheatRequested()
+        {
+            lock (Sync)
+                return _preheatRequested;
+        }
+
+        public static bool IsMicrowaveRequested()
+        {
+            lock (Sync)
+                return _microwaveRequested;
+        }
+
         public static bool AnythingRequested()
         {
             lock (Sync)

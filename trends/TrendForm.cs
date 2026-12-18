@@ -10,6 +10,8 @@ namespace ArdisCVDCore.trends
         protected int numberOfPointsInChart = 3600;
         protected int numberOfPointsInArea = 100;
 
+        private const int AllPointsIndex = 10;
+
         public double MaximumYAxis { get; set; }
         public double MinimumYAxis { get; set; }
         public int PointsViewIndex { get; set; }
@@ -94,11 +96,6 @@ namespace ArdisCVDCore.trends
             return series;
         }
 
-        public bool Recording
-        {
-            get { return _timer.Enabled; }
-        }
-
         public void StartRecording(bool clear)
         {
             if (clear)
@@ -169,6 +166,13 @@ namespace ArdisCVDCore.trends
             if (count > numberOfPointsInChart)
                 _leftLimit = count - numberOfPointsInChart;
 
+            AppendPoints(xTime);
+            UpdateXView();
+        }
+
+        private void UpdateXView()
+        {
+            int count = _tickCount;
             if (count > numberOfPointsInArea)
             {
                 _scrollBar.Enabled = true;
@@ -179,19 +183,25 @@ namespace ArdisCVDCore.trends
                     _scrollBar.Minimum = _leftLimit;
                     _scrollBar.LargeChange = numberOfPointsInArea / count + numberOfPointsInArea;
                     _scrollBar.Value = _scrollBar.Maximum - numberOfPointsInArea;
+                    ShowScrolledRange();
                 }
             }
             else if (!_valChangingOn)
             {
                 _scrollBar.Enabled = false;
                 _scrollBar.Visible = false;
-                chart.ChartAreas["ChartArea1"].AxisX.Maximum = count;
+                Area.AxisX.Maximum = count;
+                Area.AxisX.Minimum = count - numberOfPointsInArea;
             }
+        }
 
-            AppendPoints(xTime);
-
-            if (!_valChangingOn && count <= numberOfPointsInArea)
-                chart.ChartAreas["ChartArea1"].AxisX.Minimum = count - numberOfPointsInArea;
+        private void ApplyPointsView()
+        {
+            PointsViewIndex = Math.Max(0, Math.Min(AllPointsIndex, PointsViewIndex));
+            numberOfPointsInArea = PointsViewIndex == AllPointsIndex
+                ? numberOfPointsInChart
+                : (PointsViewIndex + 1) * 100;
+            UpdateXView();
         }
 
         private void TrimPoints()
@@ -204,6 +214,11 @@ namespace ArdisCVDCore.trends
         }
 
         private void ScrollBar_ValueChanged(object sender, EventArgs e)
+        {
+            ShowScrolledRange();
+        }
+
+        private void ShowScrolledRange()
         {
             double first = _scrollBar.Value - _leftLimit;
             chart.ChartAreas["ChartArea1"].AxisX.Minimum = first;
@@ -230,14 +245,7 @@ namespace ArdisCVDCore.trends
             if (_tickCount > numberOfPointsInChart)
                 _leftLimit = _tickCount - numberOfPointsInChart;
 
-            if (PointsViewIndex == 10)
-                numberOfPointsInArea = Math.Min(_tickCount, numberOfPointsInChart);
-            else
-            {
-                int requested = (PointsViewIndex + 1) * 100;
-                if (PointsViewIndex == 0 || _tickCount >= requested)
-                    numberOfPointsInArea = requested;
-            }
+            ApplyPointsView();
         }
 
         private Point CenterOverChart(Size size)
@@ -254,7 +262,34 @@ namespace ArdisCVDCore.trends
 
         private void Chart_MouseWheel(object sender, MouseEventArgs e)
         {
-            OnChartMouseWheel(e);
+            if (e.Delta == 0)
+                return;
+
+            RectangleF plot = PlotRectangle();
+            if (plot.Width <= 0 || plot.Height <= 0)
+                return;
+
+            if (e.Y > plot.Bottom)
+            {
+                PointsViewIndex += e.Delta > 0 ? 1 : -1;
+                ApplyPointsView();
+            }
+            else if (e.X < plot.Left)
+            {
+                OnChartMouseWheel(e);
+            }
+        }
+
+        private RectangleF PlotRectangle()
+        {
+            RectangleF area = Area.Position.ToRectangleF();
+            RectangleF inner = Area.InnerPlotPosition.ToRectangleF();
+            float w = chart.ClientSize.Width / 100f;
+            float h = chart.ClientSize.Height / 100f;
+            RectangleF areaPx = new RectangleF(area.X * w, area.Y * h, area.Width * w, area.Height * h);
+            float iw = areaPx.Width / 100f;
+            float ih = areaPx.Height / 100f;
+            return new RectangleF(areaPx.X + inner.X * iw, areaPx.Y + inner.Y * ih, inner.Width * iw, inner.Height * ih);
         }
 
         protected virtual void OnChartMouseWheel(MouseEventArgs e)

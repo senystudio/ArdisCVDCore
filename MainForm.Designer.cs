@@ -281,8 +281,6 @@
             this.Valve_5 = new System.Windows.Forms.PictureBox();
             this.pictureBox16 = new System.Windows.Forms.PictureBox();
             this.Gas_groupBox = new System.Windows.Forms.GroupBox();
-            this.button1 = new System.Windows.Forms.Button();
-            this.button9 = new System.Windows.Forms.Button();
             this.pictureBox3 = new System.Windows.Forms.PictureBox();
             this.Vacuum_groupBox.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.TurboSpeedBar)).BeginInit();
@@ -1386,8 +1384,6 @@
             // 
             this.Microwave_groupBox.BackColor = System.Drawing.SystemColors.GradientActiveCaption;
             this.Microwave_groupBox.Controls.Add(this.PreheatBar);
-            this.Microwave_groupBox.Controls.Add(this.button9);
-            this.Microwave_groupBox.Controls.Add(this.button1);
             this.Microwave_groupBox.Controls.Add(this.StartMW);
             this.Microwave_groupBox.Controls.Add(this.MicrowaveIncident_groupBox);
             this.Microwave_groupBox.Controls.Add(this.MWReconnect);
@@ -1405,11 +1401,11 @@
             // 
             this.StartMW.BackColor = System.Drawing.SystemColors.Control;
             this.StartMW.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.StartMW.Location = new System.Drawing.Point(8, 88);
+            this.StartMW.Location = new System.Drawing.Point(8, 104);
             this.StartMW.Name = "StartMW";
-            this.StartMW.Size = new System.Drawing.Size(179, 26);
+            this.StartMW.Size = new System.Drawing.Size(365, 26);
             this.StartMW.TabIndex = 16;
-            this.StartMW.Text = "PREHEAT";
+            this.StartMW.Text = "START";
             this.StartMW.UseVisualStyleBackColor = false;
             this.StartMW.Click += new System.EventHandler(this.StartMW_Click);
             // 
@@ -3439,30 +3435,6 @@
             this.Gas_groupBox.TabStop = false;
             this.Gas_groupBox.Text = "Gas Section";
             // 
-            // button1
-            // 
-            this.button1.BackColor = System.Drawing.SystemColors.Control;
-            this.button1.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.button1.Location = new System.Drawing.Point(193, 88);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(180, 26);
-            this.button1.TabIndex = 394;
-            this.button1.Text = "MICROWAVE";
-            this.button1.UseVisualStyleBackColor = false;
-            this.button1.Click += new System.EventHandler(this.button1_Click_1);
-            // 
-            // button9
-            // 
-            this.button9.BackColor = System.Drawing.SystemColors.Control;
-            this.button9.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.button9.Location = new System.Drawing.Point(8, 120);
-            this.button9.Name = "button9";
-            this.button9.Size = new System.Drawing.Size(365, 26);
-            this.button9.TabIndex = 396;
-            this.button9.Text = "STOP";
-            this.button9.UseVisualStyleBackColor = false;
-            this.button9.Click += new System.EventHandler(this.StopMW_Click);
-            // 
             // pictureBox3
             // 
             this.pictureBox3.BackColor = System.Drawing.Color.Black;
@@ -3906,8 +3878,6 @@
         private System.Windows.Forms.PictureBox Valve_5;
         private System.Windows.Forms.PictureBox pictureBox16;
         public System.Windows.Forms.GroupBox Gas_groupBox;
-        private System.Windows.Forms.Button button1;
-        private System.Windows.Forms.Button button9;
         private System.Windows.Forms.PictureBox pictureBox3;
     }
 }

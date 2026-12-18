@@ -29,3 +29,5 @@ The flow sensors on the МВ210-102 modules are deliberately NOT used for this �
 - **До пуска.** PREHEAT/MICROWAVE не нажимаются, если генератор отвечает и показывает ошибку (`BlockedByGeneratorFault`): для воды — «Start the water pump, then open Fault Status and press Reset». Так MW без воды вообще не стартует.
 - **На фронте trip** HMI один раз сбрасывает свои просьбы Preheat/MW и показывает окно с причиной из `AlarmCatalog` (`MainForm.UpdateAlarms`, `_microwaveTripHandled`). `CheckMicrowaveWater` и `_waterFaultWarned` удалены. `LatchWaterFault` больше никто не зовёт, но `WaterFaultLatched`/`ClearWaterFaultLatch`/`FaultReportable` оставлены: их использует `MainForm.Recipe.cs`.
 - Автосброс генератора через 5 с после Pump On оставлен: он сбрасывает только генератор, trip в ПЛК всё равно снимается кнопкой Reset.
+
+**18.12.2026:** кнопки PREHEAT/MICROWAVE/STOP заменены одной START/STOP, Preheat гаснет только с водой (плюс Abort/трип). Подробности — [[recipe-system]], раздел 18.12.2026.

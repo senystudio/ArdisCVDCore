@@ -595,19 +595,12 @@ namespace ArdisCVDCore
                 blockers.Add("the forevacuum pump can't stop: the turbo pump is still turning at "
                     + turbo.SpeedHz.ToString(CultureInfo.InvariantCulture) + " Hz");
 
-            bool wantPreheat = wantMicrowave || step.MWPower.Preheat_Enable;
             bool microwaveOn = microwave.GeneratorAnswering && microwave.MicrowaveOn;
             if (wantMicrowave && !microwaveOn)
             {
                 string mwBlocker = DescribeMicrowaveHardBlocker(microwave, wantFore, wantWater);
                 if (mwBlocker != null)
                     blockers.Add("microwave: " + mwBlocker);
-            }
-            else if (!wantMicrowave && wantPreheat && !(microwave.GeneratorAnswering && microwave.PreheatOn))
-            {
-                string preheatBlocker = DescribePreheatHardBlocker(microwave);
-                if (preheatBlocker != null)
-                    blockers.Add("preheat: " + preheatBlocker);
             }
 
             if (vacuum.WaterPumpOn != wantWater || !vacuum.Connected)
@@ -617,6 +610,8 @@ namespace ArdisCVDCore
                 _autoWaterResetTicks = wantWater ? MicrowaveAutoResetDelayTicks + RecipeWaterResetGraceTicks : 0;
                 if (wantWater)
                     PLC210MicrowaveClient.ClearWaterFaultLatch();
+                else
+                    DropMicrowaveRequests();
             }
 
             if (wantFore || !foreOffBlocked)
@@ -648,9 +643,6 @@ namespace ArdisCVDCore
                 PLC210MicrowaveClient.RequestMicrowave(false);
                 ProcessLogger.OpTimeLogging(false, "MWPower");
             }
-
-            if (!wantPreheat)
-                PLC210MicrowaveClient.RequestPreheat(false);
 
             return blockers.Count == 0 ? null : string.Join("\r\n", blockers.ToArray());
         }
@@ -740,12 +732,8 @@ namespace ArdisCVDCore
 
             if (wantVacuum[Vpv2Index])
             {
-                string vpv2 = Vpv2PressureBlocker();
-                if (vpv2 != null)
-                {
-                    waits.Add("VPV2: " + vpv2);
+                if (Vpv2PressureBlocker() != null)
                     _autoVpv2Waiting = true;
-                }
                 else if (!(vacuum.Connected && vacuum.ValveOn[Vpv2Index]))
                     PLC210VacuumClient.RequestValve(Vpv2Index, true);
             }
@@ -803,26 +791,6 @@ namespace ArdisCVDCore
                         }
                         waits.Add("microwave start");
                     }
-                }
-            }
-            else if (step.MWPower.Preheat_Enable)
-            {
-                PLC210MicrowaveClient.State microwave = PLC210MicrowaveClient.GetState();
-                if (waterReset && !(microwave.GeneratorAnswering && microwave.PreheatOn))
-                {
-                    waits.Add("generator reset after water on");
-                }
-                else if (!(microwave.GeneratorAnswering && microwave.PreheatOn))
-                {
-                    string blocker = DescribePreheatHardBlocker(microwave);
-                    if (blocker != null)
-                    {
-                        hardStop = "preheat: " + blocker;
-                        return null;
-                    }
-
-                    if (!microwave.PreheatOn)
-                        PLC210MicrowaveClient.RequestPreheat(true);
                 }
             }
 
@@ -966,6 +934,27 @@ namespace ArdisCVDCore
             ShowAutoProgress();
         }
 
+        private void PauseForMicrowaveStop()
+        {
+            _autoInterlocked = true;
+            _autoPaused = true;
+            AutomaticPause.BackColor = Color.IndianRed;
+            ShowAutoProgress();
+
+            string stepName = _autoStep != null ? _autoStep.StepName : "";
+            BeginInvoke(new MethodInvoker(delegate
+            {
+                MessageBox.Show(
+                    this,
+                    "The microwave was switched off by the operator. The recipe is paused at step \""
+                        + stepName + "\".\r\n\r\nPreheat stays on. Press Pause to continue (the step will switch "
+                        + "the microwave on again), or Stop the recipe.",
+                    "Automatic Mode",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }));
+        }
+
         private void PauseForInterlock(string blocker)
         {
             _autoInterlocked = true;
@@ -1037,15 +1026,13 @@ namespace ArdisCVDCore
             else
             {
                 ApplyManualRunGate();
-                StopHiddenTrends();
+                StopTrendsWhenIdle();
             }
         }
 
         private void ShutDownAfterRecipe()
         {
-            PLC210MicrowaveClient.RequestMicrowave(false);
-            ProcessLogger.OpTimeLogging(false, "MWPower");
-            PLC210MicrowaveClient.RequestPreheat(false);
+            DropMicrowaveRequests();
 
             for (int i = 0; i < PLC210GasFlowClient.GasNames.Length; i++)
             {

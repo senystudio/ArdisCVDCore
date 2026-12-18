@@ -271,7 +271,9 @@ namespace ArdisCVDCore
 
             CloseVpv2OnHighPressure();
             ServeVpv2Wait();
+            ServeMicrowaveStart();
             RecipeTick();
+            UpdateRecipeValueHighlight();
             UpdateVpv2Blink();
 
             if (ChamberPid.Committed)
@@ -742,13 +744,19 @@ namespace ArdisCVDCore
 
             MWReconnect.Visible = !generatorAlive && !_editorMode;
 
-            StartMW.BackColor = generatorAlive && state.PreheatOn ? Res.OnGreen : Theme.Current.ButtonBack;
-            button1.BackColor = generatorAlive && state.MicrowaveOn ? Res.OnGreen : Theme.Current.ButtonBack;
+            if (_mwStartPending && !PLC210MicrowaveClient.IsPreheatRequested())
+                _mwStartPending = false;
 
-            StartMW.Enabled = generatorAlive;
-            button1.Enabled = generatorAlive && !state.FaultReportable && !state.ChamberPressureLow
-                && (state.FilamentPreheatDone || state.MicrowaveOn);
-            button9.Enabled = (generatorAlive && !state.Idle) || PLC210MicrowaveClient.AnythingRequested();
+            bool microwaveOn = generatorAlive && state.MicrowaveOn;
+            bool microwaveWanted = microwaveOn || PLC210MicrowaveClient.IsMicrowaveRequested();
+            bool stopShown = _mwStartPending || microwaveWanted;
+            if (!microwaveOn || DateTime.Now >= _mwStopArmedUntil)
+                _mwStopArmedUntil = DateTime.MinValue;
+            ShowStartMWText(stopShown);
+            StartMW.BackColor = microwaveOn ? Res.OnGreen : Theme.Current.ButtonBack;
+            StartMW.Enabled = _autoActive && !_manualRunActive
+                ? microwaveWanted
+                : generatorAlive || stopShown;
 
             bool preheating = generatorAlive && state.PreheatOn && !state.FilamentPreheatDone;
             int remaining = Math.Max(0, PreheatSeconds - state.PreheatElapsedSeconds);
@@ -780,43 +788,72 @@ namespace ArdisCVDCore
             }
         }
 
+        private const int MwStopConfirmSeconds = 3;
+
+        private bool _mwStartPending;
+        private DateTime _mwStopArmedUntil = DateTime.MinValue;
+
+        private void ShowStartMWText(bool stopShown)
+        {
+            string text = _mwStopArmedUntil != DateTime.MinValue
+                ? "ARE YOU SURE?"
+                : stopShown ? "STOP" : "START";
+            if (StartMW.Text != text)
+                StartMW.Text = text;
+        }
+
         private void StartMW_Click(object sender, EventArgs e)
         {
-            bool turnOn = !_microwaveState.PreheatOn;
-            if (!turnOn && !ConfirmSwitchOff("Preheat"))
+            bool microwaveOn = _microwaveState.GeneratorAnswering && _microwaveState.MicrowaveOn;
+            if (_mwStartPending || microwaveOn || PLC210MicrowaveClient.IsMicrowaveRequested())
+            {
+                if (microwaveOn && (_mwStopArmedUntil == DateTime.MinValue || DateTime.Now >= _mwStopArmedUntil))
+                {
+                    _mwStopArmedUntil = DateTime.Now.AddSeconds(MwStopConfirmSeconds);
+                    ShowStartMWText(true);
+                    return;
+                }
+
+                _mwStopArmedUntil = DateTime.MinValue;
+                _mwStartPending = false;
+                PLC210MicrowaveClient.RequestMicrowave(false);
+                ProcessLogger.OpTimeLogging(false, "MWPower");
+                ShowStartMWText(true);
+
+                if (_autoActive)
+                    PauseForMicrowaveStop();
+                return;
+            }
+
+            if (_autoActive)
                 return;
 
-            if (turnOn && (BlockedUntilReset("Preheat", true) || BlockedByGeneratorFault("Preheat")))
+            if (BlockedUntilReset("Microwave", true) || BlockedByGeneratorFault("Microwave"))
                 return;
 
-            PLC210MicrowaveClient.RequestPreheat(turnOn);
+            PLC210MicrowaveClient.RequestPreheat(true);
+            _mwStartPending = true;
         }
 
-        private void button1_Click_1(object sender, EventArgs e)
+        private void ServeMicrowaveStart()
         {
-            bool turnOn = !_microwaveState.MicrowaveOn;
-            if (turnOn && !_microwaveState.FilamentPreheatDone)
+            if (!_mwStartPending)
                 return;
 
-            if (!turnOn && !ConfirmSwitchOff("Microwave"))
+            if (!_manualRunActive || _autoActive)
+            {
+                _mwStartPending = false;
+                return;
+            }
+
+            PLC210MicrowaveClient.State state = PLC210MicrowaveClient.GetState();
+            if (!state.GeneratorAnswering || !state.PreheatOn || !state.FilamentPreheatDone
+                || state.FaultReportable || state.ChamberPressureLow)
                 return;
 
-            if (turnOn && (BlockedUntilReset("Microwave", true) || BlockedByGeneratorFault("Microwave")))
-                return;
-
-            PLC210MicrowaveClient.RequestMicrowave(turnOn);
-            ProcessLogger.OpTimeLogging(turnOn, "MWPower");
-        }
-
-        private bool ConfirmSwitchOff(string equipment)
-        {
-            return MessageBox.Show(
-                this,
-                "Are you sure you want to switch " + equipment + " off?",
-                "Ardis CVDCore",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question,
-                MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            _mwStartPending = false;
+            PLC210MicrowaveClient.RequestMicrowave(true);
+            ProcessLogger.OpTimeLogging(true, "MWPower");
         }
 
         private bool BlockedUntilReset(string title, bool microwave)
@@ -862,16 +899,9 @@ namespace ArdisCVDCore
             PLC210MicrowaveClient.RequestGeneratorReconnect();
         }
 
-        private void StopMW_Click(object sender, EventArgs e)
+        private void DropMicrowaveRequests()
         {
-            if (!ConfirmSwitchOff("Microwave and Preheat"))
-                return;
-
-            DropMicrowaveRequests();
-        }
-
-        private static void DropMicrowaveRequests()
-        {
+            _mwStartPending = false;
             PLC210MicrowaveClient.RequestMicrowave(false);
             ProcessLogger.OpTimeLogging(false, "MWPower");
             PLC210MicrowaveClient.RequestPreheat(false);
@@ -1135,6 +1165,8 @@ namespace ArdisCVDCore
 
             if (turnOn)
                 PLC210MicrowaveClient.ClearWaterFaultLatch();
+            else
+                DropMicrowaveRequests();
         }
 
         private static void ClearMicrowaveFaultOnWater()
@@ -1501,8 +1533,9 @@ namespace ArdisCVDCore
 
             _manualRunActive = false;
             SetVpv2Waiting(false);
+            _mwStartPending = false;
             ProcessLogger.CreateLogFileEnded();
-            StopHiddenTrends();
+            StopTrendsWhenIdle();
 
             StartTimeValue.Text = IdleTime;
             DurationValue.Text = IdleDuration;
@@ -1513,9 +1546,13 @@ namespace ArdisCVDCore
 
         private void ApplyManualRunGate()
         {
-            Gas_groupBox.Enabled = _manualRunActive || _editorMode;
-            Microwave_groupBox.Enabled = _manualRunActive || _editorMode;
-            Vacuum_groupBox.Enabled = _manualRunActive || _editorMode;
+            bool operable = _manualRunActive || _editorMode;
+            bool recipeView = _autoActive && !operable;
+            Gas_groupBox.Enabled = operable || recipeView;
+            Microwave_groupBox.Enabled = operable || recipeView;
+            Vacuum_groupBox.Enabled = operable || recipeView;
+            LockSectionsForRecipe(recipeView);
+            UpdateRecipeValueHighlight();
 
             Water_Btn.Enabled = _manualRunActive;
 
@@ -1528,6 +1565,81 @@ namespace ArdisCVDCore
                 _openRecipeMenu.Enabled = RecipeOpen.Enabled;
             StepPrevious.Enabled = _autoActive;
             StepNext.Enabled = _autoActive;
+        }
+
+        private readonly List<Control> _recipeLocked = new List<Control>();
+
+        private void LockSectionsForRecipe(bool locked)
+        {
+            if (!locked)
+            {
+                foreach (Control control in _recipeLocked)
+                    control.Enabled = true;
+                _recipeLocked.Clear();
+                return;
+            }
+
+            if (_recipeLocked.Count > 0)
+                return;
+
+            HashSet<Control> keep = new HashSet<Control>(RecipeValueBoxes());
+            keep.Add(StartMW);
+            foreach (Control section in new Control[] { Gas_groupBox, Microwave_groupBox, Vacuum_groupBox })
+                LockChildren(section, keep);
+        }
+
+        private void LockChildren(Control parent, HashSet<Control> keep)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (keep.Contains(control))
+                    continue;
+
+                if ((control is GroupBox || control is Panel) && !(control is UpDownBase))
+                {
+                    LockChildren(control, keep);
+                    continue;
+                }
+
+                if (!control.Enabled)
+                    continue;
+
+                control.Enabled = false;
+                _recipeLocked.Add(control);
+            }
+        }
+
+        private IEnumerable<Control> RecipeValueBoxes()
+        {
+            foreach (TextBox box in _gasMeasured)
+                yield return box;
+            yield return ChamberPressure_textbox;
+            yield return IncMWPower;
+            yield return ReflMWPower;
+        }
+
+        private void UpdateRecipeValueHighlight()
+        {
+            bool recipeView = _autoActive && !_manualRunActive && !_editorMode;
+            StepItemData step = recipeView ? _autoStep : null;
+
+            StepItemData.MFCStruct[] gases = step != null ? StepGases(step) : null;
+            for (int i = 0; i < _gasMeasured.Length; i++)
+                SetValueBoxActive(_gasMeasured[i], !recipeView
+                    || (gases != null && i < gases.Length && (gases[i].InitialValue > 0 || gases[i].EndValue > 0)));
+
+            SetValueBoxActive(ChamberPressure_textbox, !recipeView
+                || (step != null && (step.Chamber.InitialValue > 0 || step.Chamber.EndValue > 0)));
+
+            bool microwave = !recipeView || (step != null && step.MWPower.Power_Enable);
+            SetValueBoxActive(IncMWPower, microwave);
+            SetValueBoxActive(ReflMWPower, microwave);
+        }
+
+        private static void SetValueBoxActive(Control box, bool active)
+        {
+            if (box.Enabled != active)
+                box.Enabled = active;
         }
 
         private static string DescribeRunningEquipment()

@@ -111,7 +111,6 @@ namespace ArdisCVDCore
         private NumericUpDown _edReflAbort;
         private CheckBox _edReflAlarmOn;
         private CheckBox _edReflAbortOn;
-        private Button _edPreheat;
         private Button _edMicrowave;
         private Button _edWater;
         private Button _edForeVac;
@@ -167,7 +166,7 @@ namespace ArdisCVDCore
                 groupBox1, richTextBox1, richTextBox5, StatusLabel, label3, CDAPressureTextBox, label18, pictureBox30, pictureBox40,
                 label1, HiVacPressure, HiVacPressureMbar, TurboSpeedBar,
                 TurboSpeedCaption, TurboSpeedValue, TurboTempCaption, TurboTempValue,
-                MicrowaveIncident_groupBox, StartMW, button1, button9, MWReconnect, PreheatBar, CloseAllValves
+                MicrowaveIncident_groupBox, StartMW, MWReconnect, PreheatBar, CloseAllValves
             };
 
             foreach (Control view in _editorViews)
@@ -363,9 +362,7 @@ namespace ArdisCVDCore
             CenterCheckOver(_edReflAlarmOn, _edReflAlarm);
             CenterCheckOver(_edReflAbortOn, _edReflAbort);
 
-            _edPreheat = EditorSwitch(Microwave_groupBox, new Rectangle(8, 86, 178, 26), "PREHEAT",
-                (s, e) => ToggleEditorOutput(step => step.MWPower.Preheat_Enable = !step.MWPower.Preheat_Enable));
-            _edMicrowave = EditorSwitch(Microwave_groupBox, new Rectangle(194, 86, 179, 26), "MICROWAVE",
+            _edMicrowave = EditorSwitch(Microwave_groupBox, new Rectangle(8, 86, 365, 26), "MICROWAVE",
                 (s, e) => ToggleEditorOutput(step => step.MWPower.Power_Enable = !step.MWPower.Power_Enable));
 
             _edWater = new Button
@@ -1377,7 +1374,6 @@ namespace ArdisCVDCore
             ShowEditorPump(_edForeVac, step != null && step.ForeVacPump.Enable, "PUMP ON", "PUMP OFF");
             ShowEditorPump(_edTurbo, step != null && step.HiVacPump.Enable, "TURBO PUMP ON", "TURBO PUMP OFF");
             ShowEditorPump(_edWater, step != null && step.Water.Enable, "WATER PUMP ON", "WATER PUMP OFF");
-            ShowEditorSwitch(_edPreheat, step != null && step.MWPower.Preheat_Enable);
             ShowEditorSwitch(_edMicrowave, step != null && step.MWPower.Power_Enable);
         }
 
@@ -1779,6 +1775,7 @@ namespace ArdisCVDCore
             {
                 step = CloneEditorStep(_editorStep);
                 step.StepName = name;
+                StartFromEndValues(step);
             }
             else
                 step = NewEditorStep(name);
@@ -1789,6 +1786,17 @@ namespace ArdisCVDCore
             EditorChanged();
             _edStepName.Focus();
             _edStepName.SelectAll();
+        }
+
+        private void StartFromEndValues(StepItemData step)
+        {
+            for (int i = 0; i < _edGasInit.Length; i++)
+            {
+                StepItemData.MFCStruct gas = EditorGas(step, i);
+                gas.InitialValue = gas.EndValue;
+            }
+            step.Chamber.InitialValue = step.Chamber.EndValue;
+            step.MWPower.IncidentInitialValue = step.MWPower.IncidentEndValue;
         }
 
         private void InsertEditorSteps(int index, List<StepItemData> source)

@@ -111,7 +111,7 @@ namespace ArdisCVDCore
             {
                 LayoutWorkspace();
                 UpdateTrendButtons();
-                StopHiddenTrends();
+                StopTrendsWhenIdle();
             };
             _trendDock.LayoutChanged += (s, e) => SaveTrendLayout();
 
@@ -637,8 +637,6 @@ namespace ArdisCVDCore
                 return;
             }
 
-            if (!form.Recording)
-                form.StartRecording(true);
             _trendDock.ShowTrend(form);
         }
 
@@ -648,14 +646,13 @@ namespace ArdisCVDCore
                 form.StartRecording(true);
         }
 
-        private void StopHiddenTrends()
+        private void StopTrendsWhenIdle()
         {
             if (_manualRunActive || _autoActive)
                 return;
 
             foreach (TrendForm form in AllTrends)
-                if (!_trendDock.IsShown(form))
-                    form.StopRecording();
+                form.StopRecording();
         }
 
         private T ShowSingleton<T>(T existing) where T : Form, new()

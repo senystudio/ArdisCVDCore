@@ -30,12 +30,13 @@ namespace ArdisCVDCore
         private void InitializeComponent()
         {
             this.button5 = new System.Windows.Forms.Button();
-            this.comboBox1 = new System.Windows.Forms.ComboBox();
+            this.recipeList = new System.Windows.Forms.ListBox();
             this.folderButton = new System.Windows.Forms.Button();
             this.textBox1 = new System.Windows.Forms.TextBox();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
             this.label72 = new System.Windows.Forms.Label();
+            this.backButton = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // button5
@@ -52,23 +53,25 @@ namespace ArdisCVDCore
             this.button5.UseVisualStyleBackColor = false;
             this.button5.Click += new System.EventHandler(this.button5_Click);
             // 
-            // comboBox1
+            // recipeList
             // 
-            this.comboBox1.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
-            this.comboBox1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboBox1.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.comboBox1.FormattingEnabled = true;
-            this.comboBox1.ItemHeight = 30;
-            this.comboBox1.Location = new System.Drawing.Point(68, 80);
-            this.comboBox1.Name = "comboBox1";
-            this.comboBox1.Size = new System.Drawing.Size(356, 36);
-            this.comboBox1.TabIndex = 7;
-            this.comboBox1.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.comboBox1_DrawItem);
-            this.comboBox1.SelectedValueChanged += new System.EventHandler(this.comboBox1_SelectedValueChanged);
+            this.recipeList.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
+            this.recipeList.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.recipeList.FormattingEnabled = true;
+            this.recipeList.IntegralHeight = false;
+            this.recipeList.ItemHeight = 30;
+            this.recipeList.Location = new System.Drawing.Point(68, 64);
+            this.recipeList.Name = "recipeList";
+            this.recipeList.Size = new System.Drawing.Size(398, 260);
+            this.recipeList.TabIndex = 7;
+            this.recipeList.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.recipeList_DrawItem);
+            this.recipeList.SelectedIndexChanged += new System.EventHandler(this.recipeList_SelectedIndexChanged);
+            this.recipeList.DoubleClick += new System.EventHandler(this.recipeList_DoubleClick);
+            this.recipeList.KeyDown += new System.Windows.Forms.KeyEventHandler(this.recipeList_KeyDown);
             // 
             // folderButton
             // 
-            this.folderButton.Location = new System.Drawing.Point(430, 80);
+            this.folderButton.Location = new System.Drawing.Point(430, 22);
             this.folderButton.Name = "folderButton";
             this.folderButton.Size = new System.Drawing.Size(36, 36);
             this.folderButton.TabIndex = 378;
@@ -78,10 +81,12 @@ namespace ArdisCVDCore
             // 
             // textBox1
             // 
-            this.textBox1.Location = new System.Drawing.Point(68, 154);
+            this.textBox1.Location = new System.Drawing.Point(68, 64);
             this.textBox1.Multiline = true;
             this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(398, 149);
+            this.textBox1.ReadOnly = true;
+            this.textBox1.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.textBox1.Size = new System.Drawing.Size(398, 260);
             this.textBox1.TabIndex = 8;
             // 
             // button1
@@ -115,23 +120,38 @@ namespace ArdisCVDCore
             this.label72.AutoSize = true;
             this.label72.BackColor = System.Drawing.Color.Transparent;
             this.label72.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label72.Location = new System.Drawing.Point(69, 132);
+            this.label72.Location = new System.Drawing.Point(69, 32);
             this.label72.Name = "label72";
-            this.label72.Size = new System.Drawing.Size(148, 16);
+            this.label72.Size = new System.Drawing.Size(105, 16);
             this.label72.TabIndex = 377;
-            this.label72.Text = "Comments to the recipe";
+            this.label72.Text = "Choose a recipe";
+            // 
+            // backButton
+            // 
+            this.backButton.BackColor = System.Drawing.SystemColors.Control;
+            this.backButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.backButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 24F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.backButton.Location = new System.Drawing.Point(46, 347);
+            this.backButton.Name = "backButton";
+            this.backButton.Size = new System.Drawing.Size(80, 52);
+            this.backButton.TabIndex = 11;
+            this.backButton.Text = "←";
+            this.backButton.UseVisualStyleBackColor = false;
+            this.backButton.Visible = false;
+            this.backButton.Click += new System.EventHandler(this.backButton_Click);
             // 
             // RecipeSelector
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(548, 427);
+            this.Controls.Add(this.backButton);
             this.Controls.Add(this.label72);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.textBox1);
             this.Controls.Add(this.folderButton);
-            this.Controls.Add(this.comboBox1);
+            this.Controls.Add(this.recipeList);
             this.Controls.Add(this.button5);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
             this.Name = "RecipeSelector";
@@ -146,11 +166,12 @@ namespace ArdisCVDCore
         #endregion
 
         private System.Windows.Forms.Button button5;
-        private System.Windows.Forms.ComboBox comboBox1;
+        private System.Windows.Forms.ListBox recipeList;
         private System.Windows.Forms.Button folderButton;
         private System.Windows.Forms.TextBox textBox1;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
         private System.Windows.Forms.Label label72;
+        private System.Windows.Forms.Button backButton;
     }
 }
